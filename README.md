@@ -69,6 +69,7 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 
 ## Changelog
 
+* 1.2 – larger texts: the text on the photo cards grows with the card, status tile fills tall tiles
 * 1.1 – tile with photo cards per pet, compact status tile (HTML box variable), pet photos (own / Sure Petcare app / placeholder), fix: time outside today counted old open records
 * 1.0 – first version
 

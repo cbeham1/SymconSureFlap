@@ -11,13 +11,14 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 *{box-sizing:border-box}
 /* sizes in em: the font grows with the tile; own class names with prefix (short names are used by the visualization) */
 .sft{height:100%;container-type:size;color:var(--fg);font-family:"Segoe UI",Roboto,Arial,sans-serif}
-.sf-in{height:100%;display:flex;flex-direction:column;gap:.6em;padding:44px 14px 12px;font-size:clamp(12px,min(1.9cqw,3cqh),18px);line-height:1.25;overflow:auto}
+.sf-in{height:100%;display:flex;flex-direction:column;gap:.6em;padding:44px 14px 12px;font-size:clamp(13px,min(2.3cqw,3.6cqh),30px);line-height:1.25;overflow:auto}
 .sf-err{color:var(--bad);font-size:.85em}
 .sf-sub{color:var(--sub);font-size:.85em}
 /* pet photo cards */
 .sf-pets{flex:1;min-height:12em;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));grid-auto-rows:minmax(12em,1fr);gap:.7em}
-.sf-card{position:relative;border-radius:14px;overflow:hidden;background:#111 center/cover no-repeat;border:2px solid var(--c);box-shadow:0 0 1.3em -.4em var(--c)}
-.sf-ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:.9em;color:#fff;
+/* the text on the photo grows with the card */
+.sf-card{container-type:size;position:relative;border-radius:14px;overflow:hidden;background:#111 center/cover no-repeat;border:2px solid var(--c);box-shadow:0 0 1.3em -.4em var(--c)}
+.sf-ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:.9em;color:#fff;font-size:clamp(13px,min(3.4cqw,4.6cqh),34px);
  background:linear-gradient(180deg,rgba(0,0,0,0) 28%,rgba(0,0,0,.55) 58%,rgba(0,0,0,.88))}
 .sf-chip{position:absolute;top:.7em;right:.7em;font:700 .85em "Segoe UI",Roboto,Arial,sans-serif;padding:.35em .9em;border-radius:1.2em;border:none;background:var(--c);color:#14161a;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .sf-chip.sf-ask{background:var(--bad);color:#fff}
@@ -26,11 +27,11 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-since{font-size:.9em;color:#e3e8ec;margin:.3em 0 .65em}
 .sf-st{display:flex;gap:.45em;flex-wrap:wrap}
 .sf-st div{display:flex;flex-direction:column;padding:.35em .65em;border-radius:.6em;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.sf-st b{font-size:1.12em;white-space:nowrap}.sf-st span{font-size:.7em;color:#d5dce1;white-space:nowrap}
-.sf-bar{position:relative;height:.6em;border-radius:.3em;background:rgba(95,179,122,.6);margin-top:.7em;overflow:hidden}
+.sf-st b{font-size:1.25em;white-space:nowrap}.sf-st span{font-size:.75em;color:#d5dce1;white-space:nowrap}
+.sf-bar{position:relative;height:.75em;border-radius:.3em;background:rgba(95,179,122,.6);margin-top:.7em;overflow:hidden}
 .sf-bar i{position:absolute;top:0;bottom:0;background:var(--out)}
 .sf-bar i.sf-now{background:repeating-linear-gradient(45deg,var(--out) 0 4px,#ffc56e 4px 8px)}
-.sf-ax{display:flex;justify-content:space-between;font-size:.62em;color:#cdd4da;margin-top:.2em}
+.sf-ax{display:flex;justify-content:space-between;font-size:.7em;color:#cdd4da;margin-top:.2em}
 /* flap bar */
 .sf-flap{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;background:var(--box);border:1px solid var(--line);border-radius:12px;padding:.55em .8em}
 .sf-flap>b{font-size:1.02em;white-space:nowrap}
@@ -40,7 +41,7 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-seg button.sf-on{background:color-mix(in srgb,var(--c) 30%,transparent);border-color:var(--c);font-weight:600}
 .sf-bat{display:flex;align-items:center;gap:.5em;font-size:.85em;margin-left:auto;white-space:nowrap}
 .sf-bat i{display:block;width:6em;height:.5em;border-radius:.25em;background:var(--track);overflow:hidden}.sf-bat i b{display:block;height:100%;background:var(--c)}
-.sf-ft{font-size:.7em;color:var(--sub);text-align:right}
+.sf-ft{font-size:.75em;color:var(--sub);text-align:right}
 @container (max-width:520px){.sf-bat{margin-left:0}.sf-flap{gap:.5em}}
 </style>
 </head>
