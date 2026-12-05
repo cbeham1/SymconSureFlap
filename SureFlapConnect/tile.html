@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--ok:#2ecc71;--warn:#f39c12;--bad:#e74c3c;--blue:#5ec8e5}
+.sft{--fg:#e8edf2;--sub:#9aa5b1;--box:rgba(255,255,255,.045);--line:rgba(255,255,255,.08);--track:rgba(255,255,255,.1)}
+.sft.sfl{--fg:#1f2933;--sub:#5b6672;--box:rgba(0,0,0,.035);--line:rgba(0,0,0,.08);--track:rgba(0,0,0,.08)}
+html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
+*{box-sizing:border-box}
+/* all sizes in em: the font grows with the tile; own class names with prefix (short names are used by the visualization) */
+.sft{height:100%;container-type:size;color:var(--fg);font-family:"Segoe UI",Roboto,Arial,sans-serif}
+.sf-in{height:100%;display:flex;flex-direction:column;gap:.5em;padding:44px 14px 10px;font-size:clamp(12px,min(2.7cqw,3.4cqh),19px);line-height:1.25;overflow:auto}
+.sf-pets{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.5em}
+.sf-card{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:.55em .7em;display:flex;flex-direction:column;gap:.4em}
+.sf-hd{display:flex;align-items:center;gap:.5em}
+.sf-hd b{font-size:1.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf-chip{margin-left:auto;font-size:.8em;font-weight:600;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:1em;padding:.15em .75em;white-space:nowrap;cursor:pointer;font-family:inherit}
+.sf-chip.sf-ask{color:var(--bad);--c:var(--bad)}
+.sf-tag{font-size:.7em;color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);border-radius:1em;padding:.05em .55em;white-space:nowrap}
+.sf-sub{color:var(--sub);font-size:.85em}
+.sf-st{display:grid;grid-template-columns:repeat(3,1fr);gap:.35em}
+.sf-st div{display:flex;flex-direction:column;align-items:flex-start}
+.sf-st b{font-size:1.15em}.sf-st span{font-size:.72em;color:var(--sub);white-space:nowrap}
+.sf-bar{position:relative;height:.7em;border-radius:.35em;background:color-mix(in srgb,var(--ok) 35%,var(--track));overflow:hidden}
+.sf-bar i{position:absolute;top:0;bottom:0;background:var(--warn);border-radius:2px}
+.sf-bar i.sf-now{background:repeating-linear-gradient(45deg,var(--warn) 0 4px,color-mix(in srgb,var(--warn) 60%,transparent) 4px 8px)}
+.sf-ax{display:flex;justify-content:space-between;font-size:.65em;color:var(--sub)}
+.sf-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:.3em}
+.sf-seg button{font:inherit;font-size:.8em;padding:.45em .2em;border-radius:8px;border:1px solid var(--line);background:var(--box);color:var(--fg);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf-seg button.sf-on{background:color-mix(in srgb,var(--c) 30%,transparent);border-color:var(--c);font-weight:600}
+.sf-row{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;font-size:.85em}
+.sf-dot{width:.55em;height:.55em;border-radius:50%;background:var(--c);display:inline-block;margin-right:.3em}
+.sf-bat{flex:1;min-width:5em;height:.5em;border-radius:.25em;background:var(--track);overflow:hidden}.sf-bat i{display:block;height:100%;background:var(--c)}
+.sf-err{color:var(--bad);font-size:.85em}
+.sf-ft{margin-top:auto;font-size:.72em;color:var(--sub);text-align:right}
+</style>
+</head>
+<body>
+<div class="sft" id="sft"><div class="sf-in" id="sfin"></div></div>
+<script>
+// D: tile data of the module (see TileData() in module.php); updates arrive via handleMessage
+let D = /*__DATA__*/null;
+let offset = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const T = k => (D.t && D.t[k]) || k;
+const act = (ident, value) => { if (typeof requestAction === 'function') requestAction(ident, value); };
+const now = () => Math.floor(Date.now() / 1000) + offset;
+const hm = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+const dur = min => min === null || min === undefined ? '–' : (min >= 60 ? Math.floor(min / 60) + ' ' + T('h') + ' ' + String(min % 60).padStart(2, '0') : min + ' ' + T('min'));
+const LOCK = [['Open', 'var(--ok)'], ['Only in', 'var(--blue)'], ['Only out', 'var(--warn)'], ['Locked', 'var(--bad)']];
+
+function petCard(p) {
+  const inside = p.where === 1, c = inside ? 'var(--ok)' : 'var(--warn)';
+  const since = p.since ? T('since') + ' ' + hm(p.since) + ' (' + dur(Math.max(0, Math.round((now() - p.since) / 60))) + ')' : '';
+  const indoor = (D.flaps || []).some(f => f.petModes && f.petModes[p.id] === 3);
+  const end = now(), start = end - 86400;
+  const segs = (p.segments || []).map(s => {
+    const a = Math.max(s[0], start), b = Math.min(s[2] ? end : s[1], end);
+    if (b <= a) return '';
+    return '<i class="' + (s[2] ? 'sf-now' : '') + '" style="left:' + ((a - start) / 864).toFixed(2) + '%;width:' + Math.max(.4, (b - a) / 864).toFixed(2) + '%"></i>';
+  }).join('');
+  const ax = [0, 6, 12, 18, 24].map(h => '<span>' + (h === 24 ? T('now') : hm(start + h * 3600)) + '</span>').join('');
+  return '<div class="sf-card"><div class="sf-hd"><b>' + esc(p.name) + '</b>' + (indoor ? '<span class="sf-tag">' + esc(T('Indoor pet')) + '</span>' : '')
+    + '<button class="sf-chip" style="--c:' + c + '" data-pet="' + p.id + '" data-where="' + (inside ? 2 : 1) + '" title="' + esc(T('Correct location')) + '">'
+    + esc(T(inside ? 'Inside' : 'Outside')) + '</button></div>'
+    + '<div class="sf-sub">' + esc(since) + '</div>'
+    + '<div class="sf-st"><div><b>' + (p.outings ?? '–') + '</b><span>' + esc(T('Outings today')) + '</span></div>'
+    + '<div><b>' + dur(p.outside) + '</b><span>' + esc(T('Outside today')) + '</span></div>'
+    + '<div><b>' + dur(p.average) + '</b><span>' + esc(T('Ø 7 days')) + '</span></div></div>'
+    + '<div class="sf-bar" title="' + esc(T('Last 24 h')) + '">' + segs + '</div><div class="sf-ax">' + ax + '</div></div>';
+}
+
+function flapCard(f) {
+  let h = '<div class="sf-card"><div class="sf-hd"><b>' + esc(f.name) + '</b><span class="sf-sub" style="margin-left:auto"><span class="sf-dot" style="--c:'
+    + (f.online ? 'var(--ok)' : 'var(--bad)') + '"></span>' + esc(T(f.online ? 'Online' : 'Offline')) + '</span></div>';
+  if (f.lock !== undefined) {
+    h += '<div class="sf-seg">' + LOCK.map((l, i) => '<button data-flap="' + f.id + '" data-lock="' + i + '" style="--c:' + l[1] + '"'
+      + (f.lock === i ? ' class="sf-on"' : '') + '>' + esc(T(l[0])) + '</button>').join('') + '</div>';
+  }
+  const r = [];
+  if (f.battery !== undefined) {
+    const c = f.battery <= 15 ? 'var(--bad)' : (f.battery <= 30 ? 'var(--warn)' : 'var(--ok)');
+    r.push('<span>' + esc(T('Battery')) + ' ' + f.battery + ' % · ' + Number(f.voltage).toFixed(2) + ' V</span><span class="sf-bat" style="--c:' + c + '"><i style="width:' + f.battery + '%"></i></span>');
+  }
+  if (f.curfew) {
+    r.push('<span>' + esc(T('Curfew')) + ': ' + (f.curfew.enabled ? esc(f.curfew.lock + '–' + f.curfew.unlock) + (f.curfew.active ? ' (' + esc(T('active')) + ')' : '') : esc(T('off'))) + '</span>');
+  }
+  return h + '<div class="sf-row">' + r.join('') + '</div></div>';
+}
+
+function render() {
+  if (!D) return;
+  offset = D.now ? D.now - Math.floor(Date.now() / 1000) : 0;
+  let h = '';
+  if (D.error) h += '<div class="sf-err">' + esc(D.error) + '</div>';
+  if (!(D.pets || []).length && !(D.flaps || []).length) h += '<div class="sf-sub">' + esc(T('No data yet')) + '</div>';
+  h += '<div class="sf-pets">' + (D.pets || []).map(petCard).join('') + '</div>';
+  h += (D.flaps || []).map(flapCard).join('');
+  const foot = [];
+  if (D.hub) foot.push(T('Hub LED') + ': ' + T(['Off', 'Dimmed', 'Bright'][D.hub.led] || '–') + (D.hub.online ? '' : ' · ' + T('Offline')));
+  if (D.last) foot.push(T('Updated') + ' ' + hm(D.last));
+  h += '<div class="sf-ft">' + esc(foot.join(' · ')) + '</div>';
+  $('sfin').innerHTML = h;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.lock !== undefined) { act('Flap_' + b.dataset.flap, Number(b.dataset.lock)); return; }
+  if (b.dataset.pet) {
+    // two steps against accidental taps: "Sure?" for 4 s, then correct the location
+    if (b.classList.contains('sf-ask')) { act('PetLocation_' + b.dataset.pet, Number(b.dataset.where)); }
+    else { const text = b.textContent; b.classList.add('sf-ask'); b.textContent = T('Sure?'); setTimeout(() => { b.classList.remove('sf-ask'); b.textContent = text; }, 4000); }
+  }
+});
+
+// Design: automatic follows the card/text colors of the tile visualization, otherwise prefers-color-scheme
+function theme() {
+  const vt = $('sft');
+  if (D.theme === 1) { vt.classList.remove('sfl'); return; }
+  if (D.theme === 2) { vt.classList.add('sfl'); return; }
+  const s = getComputedStyle(document.documentElement);
+  const lum = n => { let v = s.getPropertyValue(n).replace(/[^0-9a-f]/gi, ''); if (v.length < 6) return -1;
+    v = v.length === 8 && /^ff/i.test(v) ? v.slice(2) : v.slice(0, 6); const c = parseInt(v, 16); return 0.299 * (c >> 16) + 0.587 * (c >> 8 & 255) + 0.114 * (c & 255); };
+  const b = lum('--card-color'), f = lum('--content-color');
+  vt.classList.toggle('sfl', b < 0 ? matchMedia('(prefers-color-scheme: light)').matches : b >= (f < 0 ? 128 : f));
+}
+
+function handleMessage(data) {
+  D = typeof data === 'string' ? JSON.parse(data) : data;
+  theme(); render();
+}
+
+if (D) { theme(); render(); }
+// keep "since" and the 24 h bar moving between updates
+setInterval(render, 60000);
+</script>
+</body>
+</html>

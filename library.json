@@ -1,0 +1,12 @@
+{
+    "id": "{48641670-3101-4D7C-B5E9-2177C0FA39DA}",
+    "author": "Christian Castillo-Beham",
+    "name": "SureFlap Connect",
+    "url": "https://github.com/cbeham1/SymconSureFlap",
+    "compatibility": {
+        "version": "7.0"
+    },
+    "version": "1.0",
+    "build": 1,
+    "date": 0
+}

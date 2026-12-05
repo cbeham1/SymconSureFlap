@@ -1,0 +1,18 @@
+{
+    "id": "{93FE79DE-D3A8-4AF3-B6FE-BB9A9D66D184}",
+    "name": "SureFlap Connect",
+    "type": 3,
+    "vendor": "Sure Petcare",
+    "aliases": [
+        "SureFlap Katzenklappe",
+        "Sure Petcare Katzenklappe",
+        "Sure Petcare Cat Flap",
+        "Microchip Cat Flap Connect",
+        "Pet Door Connect"
+    ],
+    "url": "https://github.com/cbeham1/SymconSureFlap/blob/main/SureFlapConnect/README.md",
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "SUREFLAP"
+}

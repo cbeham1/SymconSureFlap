@@ -1,0 +1,29 @@
+# SureFlap Connect für IP-Symcon
+
+Anbindung von **Sure-Petcare**-Geräten (SureFlap Mikrochip-Katzenklappe Connect, Haustierklappe Connect, Hub, Futterautomat Connect,
+Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kachel. **English:** [README.md](README.md)
+
+## Funktionen
+
+* Tiere: Ort (im Haus / draußen, korrigierbar), seit wann, **Ausflüge heute, Zeit draußen heute, Ø pro Tag (7 Tage)**
+* Klappe: Sperrmodus (offen / nur rein / nur raus / verriegelt), **Ausgangssperre** (ein/aus, Sperr- und Freigabezeit in Ortszeit), Ausgangssperre aktiv
+* Mikrochip-Katzenklappe Connect: **Freigänger / Hauskatze** je Tier (Hauskatzen lässt die Klappe nicht hinaus)
+* Batterie in % (aus der Spannung, Grenzen einstellbar) und Spannung, Online-Status, Signalstärke
+* Hub: LED (aus / gedimmt / hell), Online-Status
+* Kachel (HTML-SDK): Tiere mit 24-h-Leiste, Sperrmodus-Knöpfe, Batterie, Ausgangssperre
+* Robuster Cloud-Zugriff: Token-Erneuerung bei HTTP 401, Wartezeit bei Fehlern (max. 15 min), schnelles Nachlesen nach Befehlen,
+  Instanzstatus für fehlende Zugangsdaten / Anmeldefehler / keine Verbindung
+* Übernimmt die Variablen des alten Moduls *SurePetcare* (Objekt-IDs, Links und Archiv bleiben)
+
+Getestet mit Mikrochip-Katzenklappe Connect (Produkt 6) + Hub. Haustierklappe, Futterautomat und Felaqua: Batterie, Online-Status und
+Sperrmodus werden gleich gelesen, aber ungetestet.
+
+## Einrichtung
+
+1. Modul über den Module Store installieren, Instanz **SureFlap Connect** anlegen.
+2. E-Mail-Adresse und Passwort des Sure-Petcare-Kontos eintragen, „Anmeldung testen“.
+3. Optional: unter „Altes Modul SurePetcare übernehmen“ die alte Instanz wählen und „Variablen übernehmen“ – **vor** dem Eintragen
+   der Zugangsdaten, sonst legt das neue Modul die Variablen zuerst selbst an (dann werden sie übersprungen).
+4. Instanz als Kachel in die Kachel-Visualisierung legen.
+
+Weitere Details (Variablen, PHP-Funktionen) siehe [README.md](README.md).

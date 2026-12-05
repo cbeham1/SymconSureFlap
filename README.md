@@ -1,0 +1,73 @@
+# SureFlap Connect for IP-Symcon
+
+Integration of **Sure Petcare** devices (SureFlap Microchip Cat Flap Connect, Pet Door Connect, Hub, Feeder Connect, Felaqua Connect)
+via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** [README.de.md](README.de.md)
+
+| Module | Purpose |
+|---|---|
+| **SureFlap Connect** | one Sure Petcare account (household); creates variables for all devices and pets; the instance is a tile |
+
+## Features
+
+* Pets: location (inside / outside, can be corrected), since when, **outings today, time outside today, average per day (7 days)**
+* Flap: lock mode (open / only in / only out / locked), **curfew** (on/off, lock and unlock time in local time), curfew active
+* Microchip Cat Flap Connect: **indoor / outdoor pet** per pet (indoor pets are not let out)
+* Battery in % (voltage based, thresholds adjustable) and voltage, online state, signal strength
+* Hub: LED (off / dimmed / bright), online state
+* Tile (HTML-SDK): pets with 24 h bar, lock mode buttons, battery, curfew
+* Robust cloud access: token renewal on HTTP 401, back-off on errors (max. 15 min), fast read-back after commands,
+  instance status for missing credentials / failed login / no connection
+* Takes over the variables of the old module *SurePetcare* (object IDs, links and archive stay)
+
+Tested with: Microchip Cat Flap Connect (product 6) + Hub. Pet Door Connect, Feeder and Felaqua: battery, online state and lock mode
+are read the same way, but untested.
+
+## Configuration
+
+| Property | Default | Description |
+|---|---|---|
+| E-mail address / Password | – | Sure Petcare account |
+| Update interval | 60 s | devices and pets (one request) |
+| Statistics interval | 300 s | outings per pet (one request per pet); also immediately after a pet passed the flap |
+| Battery full / empty | 6.1 V / 5.1 V | linear in between |
+| API host | app-api.production.surehub.io | |
+
+## Variables (idents)
+
+| Ident | Type | Description |
+|---|---|---|
+| `PetLocation_<pet>` | int | 1 inside, 2 outside (action: correct location) |
+| `PetSince_<pet>` | int | timestamp of the last passage |
+| `PetOutings_<pet>`, `PetOutside_<pet>`, `PetOutsideAverage_<pet>` | int | outings today, minutes outside today, Ø minutes per day over the last 7 days |
+| `Flap_<device>` | int | lock mode 0–3 (action) |
+| `Curfew_<device>`, `CurfewLock_<device>`, `CurfewUnlock_<device>`, `CurfewActive_<device>` | bool/string | curfew (action), times "HH:MM" local |
+| `PetMode_<device>_<pet>` | int | 2 outdoor pet, 3 indoor pet (action) |
+| `Battery_<device>`, `Voltage_<device>`, `Connection_<device>`, `Signal_<device>` | | battery %, V, online, dBm |
+| `Hub_<device>` | int | LED 0 off, 1 dimmed, 2 bright (action) |
+
+## PHP functions
+
+```php
+SUREFLAP_Update(int $InstanceID): bool
+SUREFLAP_SetLockMode(int $InstanceID, int $DeviceID, int $Mode): bool          // 0..3
+SUREFLAP_SetCurfew(int $InstanceID, int $DeviceID, bool $Enabled, string $Lock, string $Unlock): bool  // "22:00", "06:00"
+SUREFLAP_SetPetMode(int $InstanceID, int $DeviceID, int $PetID, int $Mode): bool  // 2 outdoor, 3 indoor
+SUREFLAP_SetPetLocation(int $InstanceID, int $PetID, int $Location): bool    // 1 inside, 2 outside
+SUREFLAP_SetHubLED(int $InstanceID, int $DeviceID, int $Mode): bool          // 0 off, 1 dimmed, 2 bright
+SUREFLAP_GetState(int $InstanceID): string                                   // JSON
+SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
+```
+
+## Notes
+
+* The Sure Petcare cloud API is not documented officially; it is the API of the Sure Petcare web app.
+  The flap reports a passage to the cloud with a delay of a few seconds up to ~30 s.
+* Curfew times are stored in UTC by the cloud; the module converts with the current UTC offset of Symcon.
+
+## Changelog
+
+* 1.0 – first version
+
+## License
+
+MIT

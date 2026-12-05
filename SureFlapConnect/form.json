@@ -1,0 +1,142 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "Sure Petcare account (the same as in the Sure Petcare app)"
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "Username",
+            "caption": "E-mail address"
+        },
+        {
+            "type": "PasswordTextBox",
+            "name": "Password",
+            "caption": "Password"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "UpdateInterval",
+            "caption": "Update interval",
+            "suffix": "s",
+            "minimum": 30
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "StatisticsInterval",
+            "caption": "Statistics interval",
+            "suffix": "s",
+            "minimum": 60
+        },
+        {
+            "type": "Label",
+            "caption": "Statistics (outings, time outside) are also read immediately when a pet passes the flap."
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Advanced",
+            "items": [
+                {
+                    "type": "NumberSpinner",
+                    "name": "BatteryFull",
+                    "caption": "Battery full at",
+                    "suffix": "V",
+                    "digits": 2
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "BatteryEmpty",
+                    "caption": "Battery empty at",
+                    "suffix": "V",
+                    "digits": 2
+                },
+                {
+                    "type": "Label",
+                    "caption": "Flap: 4 × AA. Feeder and Felaqua use +0.1 V."
+                },
+                {
+                    "type": "Select",
+                    "name": "TileTheme",
+                    "caption": "Tile design",
+                    "options": [
+                        {
+                            "caption": "Automatic",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Dark",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Light",
+                            "value": 2
+                        }
+                    ]
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "ApiHost",
+                    "caption": "API host"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Take over the old module SurePetcare",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Moves pet location, lock mode, battery, connection and hub LED of the old instance into this instance. Object IDs, links and archive data stay the same; the old instance is stopped."
+                },
+                {
+                    "type": "SelectInstance",
+                    "name": "LegacyInstance",
+                    "caption": "Old instance",
+                    "validModules": [
+                        "{FA56C456-3167-7242-7CD3-4969ED5A3F3F}"
+                    ]
+                },
+                {
+                    "type": "Button",
+                    "caption": "Take over variables",
+                    "onClick": "echo SUREFLAP_MigrateLegacy($id, $LegacyInstance);",
+                    "confirm": "Take over the variables of the old instance and stop it?"
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Test login",
+            "onClick": "echo SUREFLAP_TestLogin($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Update now",
+            "onClick": "SUREFLAP_Update($id);"
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Connected"
+        },
+        {
+            "code": 201,
+            "icon": "inactive",
+            "caption": "Please enter e-mail address and password"
+        },
+        {
+            "code": 202,
+            "icon": "error",
+            "caption": "Login failed (check e-mail address and password)"
+        },
+        {
+            "code": 203,
+            "icon": "error",
+            "caption": "Sure Petcare cloud not reachable"
+        }
+    ]
+}
