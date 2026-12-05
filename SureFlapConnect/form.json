@@ -55,6 +55,11 @@
                     "caption": "Flap: 4 × AA. Feeder and Felaqua use +0.1 V."
                 },
                 {
+                    "type": "CheckBox",
+                    "name": "ShowStatusTile",
+                    "caption": "Compact status tile (HTML box variable)"
+                },
+                {
                     "type": "Select",
                     "name": "TileTheme",
                     "caption": "Tile design",

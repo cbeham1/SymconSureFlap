@@ -53,6 +53,7 @@ class SureFlapConnect extends IPSModule
         $this->RegisterPropertyFloat('BatteryEmpty', 5.1);
         $this->RegisterPropertyInteger('TileTheme', 0);
         $this->RegisterPropertyInteger('LegacyInstance', 0);
+        $this->RegisterPropertyBoolean('ShowStatusTile', true);
 
         $this->RegisterAttributeString('Token', '');
         $this->RegisterAttributeString('ClientId', '');
@@ -65,6 +66,9 @@ class SureFlapConnect extends IPSModule
         $this->RegisterAttributeString('State', '{}');
         $this->RegisterAttributeString('Statistics', '{}');
         $this->RegisterAttributeString('LastPositions', '{}');
+        // pet photos: own upload (media Photo_<pet>) > photo of the Sure Petcare app (media CloudPhoto_<pet>) > bundled placeholders
+        $this->RegisterAttributeString('CloudPhotos', '{}');
+        $this->RegisterAttributeInteger('PhotoVersion', 0);
 
         $this->RegisterTimer('Update', 0, 'SUREFLAP_Update($_IPS[\'TARGET\']);');
 
@@ -79,6 +83,7 @@ class SureFlapConnect extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELSTARTED);
         $this->RegisterProfiles();
         $this->RegisterVariableInteger('LastUpdate', $this->Translate('Last update'), '~UnixTimestamp', 900);
+        $this->MaintainVariable('StatusTile', $this->Translate('Status tile'), VARIABLETYPE_STRING, '~HTMLBox', 1, $this->ReadPropertyBoolean('ShowStatusTile'));
 
         if ($this->ReadAttributeString('ClientId') === '') {
             $this->WriteAttributeString('ClientId', (string) random_int(1000000000, 1999999999));
@@ -123,12 +128,31 @@ class SureFlapConnect extends IPSModule
         if ($error !== '') {
             $form['actions'][] = ['type' => 'Label', 'caption' => $this->Translate('Last error') . ': ' . $error];
         }
+
+        // photos: one row per pet of the account (any number of pets)
+        $rows = [];
+        foreach (array_values($state['pets'] ?? []) as $index => $pet) {
+            $id = (int) $pet['id'];
+            $source = $this->MediaID('Photo_' . $id) ? 'Own photo' : ($this->MediaID('CloudPhoto_' . $id) ? 'Photo of the Sure Petcare app' : 'Placeholder');
+            $rows[] = ['type' => 'RowLayout', 'items' => [
+                ['type' => 'Image', 'image' => $this->PetPhoto($id, $index), 'width' => 90, 'height' => 68],
+                ['type' => 'Label', 'caption' => $pet['name'] . ' (' . $this->Translate($source) . ')', 'width' => '220px'],
+                ['type' => 'SelectFile', 'name' => 'PhotoFile' . $id, 'caption' => 'Photo', 'extensions' => '.jpg,.jpeg,.png,.webp'],
+                ['type' => 'Button', 'caption' => 'Save photo', 'onClick' => 'echo SUREFLAP_SetPetPhoto($id, ' . $id . ', $PhotoFile' . $id . ');'],
+                ['type' => 'Button', 'caption' => 'Remove', 'onClick' => 'echo SUREFLAP_SetPetPhoto($id, ' . $id . ', "");']
+            ]];
+        }
+        if ($rows === []) {
+            $rows[] = ['type' => 'Label', 'caption' => 'The pets appear here after the first update.'];
+        }
+        array_unshift($rows, ['type' => 'Label', 'caption' => 'Without an own photo the photo of the Sure Petcare app is used, otherwise a placeholder.']);
+        $form['actions'][] = ['type' => 'ExpansionPanel', 'caption' => 'Photos of the pets', 'items' => $rows];
         return (string) json_encode($form);
     }
 
     public function GetVisualizationTile(): string
     {
-        $json = json_encode($this->TileData(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
+        $json = json_encode($this->TileData(true), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
         return str_replace('/*__DATA__*/null', (string) $json, (string) file_get_contents(__DIR__ . '/tile.html'));
     }
 
@@ -300,6 +324,34 @@ class SureFlapConnect extends IPSModule
     /**
      * Tests the login with the configured credentials (button in the form).
      */
+    /**
+     * Own photo of a pet (base64 of a JPG/PNG/WebP file, e.g. from the form), '' removes it (then the photo of the app or a placeholder is used).
+     */
+    public function SetPetPhoto(int $PetID, string $Image): string
+    {
+        if ($Image === '') {
+            $this->DeleteMedia('Photo_' . $PetID);
+            $text = $this->Translate('Photo removed');
+        } else {
+            $binary = base64_decode(preg_replace('/^data:[^,]*,/', '', $Image), true);
+            $name = $PetID;
+            foreach (json_decode($this->ReadAttributeString('State'), true)['pets'] ?? [] as $pet) {
+                if ((int) $pet['id'] === $PetID) {
+                    $name = $pet['name'];
+                }
+            }
+            $error = $binary === false ? $this->Translate('This is not an image (JPG, PNG or WebP)') : $this->StorePhoto('Photo_' . $PetID, $name . ' (' . $this->Translate('photo') . ')', $binary);
+            if ($error !== '') {
+                return $error;
+            }
+            $text = $this->Translate('Photo saved');
+        }
+        $this->WriteAttributeInteger('PhotoVersion', $this->ReadAttributeInteger('PhotoVersion') + 1);
+        $this->UpdateTile();
+        $this->ReloadForm();
+        return $text;
+    }
+
     public function TestLogin(): string
     {
         $this->WriteAttributeString('Token', '');
@@ -494,7 +546,125 @@ class SureFlapConnect extends IPSModule
                 'device'      => (int) ($pet['position']['device_id'] ?? 0)];
             $position += 10;
         }
+        $this->SyncCloudPhotos($pets);
         return $result;
+    }
+
+    /** Downloads the photos of the Sure Petcare app once per photo (photo_id), downscaled, as hidden media objects. */
+    private function SyncCloudPhotos(array $pets): void
+    {
+        $known = json_decode($this->ReadAttributeString('CloudPhotos'), true) ?: [];
+        $missing = [];
+        foreach ($pets as $id => $pet) {
+            $photoId = (int) ($pet['photo_id'] ?? 0);
+            if (($known[(string) $id] ?? -1) !== $photoId) {
+                $missing[$id] = $photoId;
+            }
+        }
+        if ($missing === []) {
+            return;
+        }
+        $result = $this->Api('GET', '/api/pet?with[]=photo');
+        if ($result['code'] !== 200) {
+            return;
+        }
+        foreach ($result['data']['data'] ?? [] as $pet) {
+            $id = (int) $pet['id'];
+            if (!array_key_exists($id, $missing)) {
+                continue;
+            }
+            $url = (string) ($pet['photo']['location'] ?? '');
+            if ($url === '') {
+                $this->DeleteMedia('CloudPhoto_' . $id);
+            } else {
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15, CURLOPT_FOLLOWLOCATION => true]);
+                $image = curl_exec($ch);
+                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                if ($code !== 200 || !is_string($image) || $this->StorePhoto('CloudPhoto_' . $id, $pet['name'] . ' (Sure Petcare)', $image) === '') {
+                    continue;
+                }
+            }
+            $known[(string) $id] = $missing[$id];
+        }
+        $this->WriteAttributeString('CloudPhotos', (string) json_encode($known));
+        $this->WriteAttributeInteger('PhotoVersion', $this->ReadAttributeInteger('PhotoVersion') + 1);
+    }
+
+    /** Stores an image (binary) downscaled to max. 600 px as hidden media object. Returns '' or an error text. */
+    private function StorePhoto(string $ident, string $name, string $image): string
+    {
+        $info = @getimagesizefromstring($image);
+        if ($info === false) {
+            return $this->Translate('This is not an image (JPG, PNG or WebP)');
+        }
+        if (function_exists('imagecreatefromstring')) {
+            $source = @imagecreatefromstring($image);
+            if ($source !== false) {
+                $w = imagesx($source);
+                $h = imagesy($source);
+                $scale = min(1, 600 / max($w, $h));
+                $target = imagecreatetruecolor((int) round($w * $scale), (int) round($h * $scale));
+                imagecopyresampled($target, $source, 0, 0, 0, 0, imagesx($target), imagesy($target), $w, $h);
+                ob_start();
+                imagejpeg($target, null, 82);
+                $image = (string) ob_get_clean();
+            }
+        } elseif (strlen($image) > 1500000) {
+            return $this->Translate('The image is too large (max. 1.5 MB)');
+        }
+        $id = $this->MediaID($ident);
+        if ($id === 0) {
+            $id = IPS_CreateMedia(MEDIATYPE_IMAGE);
+            IPS_SetParent($id, $this->InstanceID);
+            IPS_SetIdent($id, $ident);
+            IPS_SetHidden($id, true);
+            IPS_SetPosition($id, 990);
+            IPS_SetMediaFile($id, 'media/sureflap_' . $this->InstanceID . '_' . $ident . '.jpg', false);
+        }
+        IPS_SetName($id, $name);
+        IPS_SetMediaContent($id, base64_encode($image));
+        return '';
+    }
+
+    private function MediaID(string $ident): int
+    {
+        $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+        return $id === false ? 0 : (int) $id;
+    }
+
+    private function DeleteMedia(string $ident): void
+    {
+        $id = $this->MediaID($ident);
+        if ($id > 0) {
+            IPS_DeleteMedia($id, true);
+        }
+    }
+
+    /** Photo of a pet as data URI: own photo > photo of the Sure Petcare app > placeholder (alternating). */
+    private function PetPhoto(int $petId, int $index): string
+    {
+        foreach (['Photo_', 'CloudPhoto_'] as $prefix) {
+            $id = $this->MediaID($prefix . $petId);
+            if ($id > 0) {
+                $content = IPS_GetMediaContent($id);
+                if ($content !== '') {
+                    return 'data:image/jpeg;base64,' . $content;
+                }
+            }
+        }
+        $file = __DIR__ . '/imgs/placeholder' . ($index % 2 + 1) . '.jpg';
+        return 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($file));
+    }
+
+    private function PetPhotos(array $pets): array
+    {
+        $photos = [];
+        foreach (array_values($pets) as $index => $pet) {
+            $photos[(string) $pet['id']] = $this->PetPhoto((int) $pet['id'], $index);
+        }
+        return $photos;
     }
 
     // ---------------------------------------------------------------- statistics (outings per pet)
@@ -540,7 +710,8 @@ class SureFlapConnect extends IPSModule
                     continue;
                 }
                 // only an outing of a pet that is outside right now is open; datapoints without end are incomplete records
-                $active = (bool) ($dp['active'] ?? false) && (int) $pet['where'] === 2;
+                // (the report marks old incomplete records as active too -> only the outing that started with the current position)
+                $active = (bool) ($dp['active'] ?? false) && (int) $pet['where'] === 2 && abs($from - (int) $pet['since']) <= 600;
                 if ($active) {
                     $to = $now;
                 } elseif (!empty($dp['to'])) {
@@ -849,10 +1020,140 @@ class SureFlapConnect extends IPSModule
 
     private function UpdateTile(): void
     {
-        $this->UpdateVisualizationValue((string) json_encode($this->TileData(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        if ($this->ReadPropertyBoolean('ShowStatusTile') && @$this->GetIDForIdent('StatusTile')) {
+            $this->SetValueIfChanged('StatusTile', $this->StatusTileHTML());
+        }
+        // photos only when they changed (they stay in the tile)
+        $version = (string) $this->ReadAttributeInteger('PhotoVersion');
+        $withPhotos = $this->GetBuffer('PhotosSent') !== $version;
+        $this->SetBuffer('PhotosSent', $version);
+        $this->UpdateVisualizationValue((string) json_encode($this->TileData($withPhotos), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
-    private function TileData(): array
+    /** Compact status tile (HTML box variable): round pet photos with a ring in the location colour, headline, flap, one row per pet. */
+    private function StatusTileHTML(): string
+    {
+        $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+        $state = json_decode($this->ReadAttributeString('State'), true) ?: [];
+        $pets = array_values($state['pets'] ?? []);
+        $flap = null;
+        foreach ($state['devices'] ?? [] as $device) {
+            if (isset($device['lock'])) {
+                $flap = $device;
+                break;
+            }
+        }
+        $outside = array_values(array_filter($pets, fn ($p) => (int) $p['where'] === 2));
+        $error = $this->GetStatus() >= 200;
+        $lowBattery = $flap !== null && isset($flap['battery']) && $flap['battery'] <= 15;
+        $offline = $flap !== null && !$flap['online'];
+        $green = '#5fb37a';
+        $orange = '#f0a33a';
+        $red = '#e05a4f';
+        $color = $error || $offline || $lowBattery ? $red : ($outside === [] ? $green : $orange);
+
+        // headline and sub line
+        if ($pets === []) {
+            $headline = $e($this->Translate('No data yet'));
+        } elseif ($outside === []) {
+            $headline = $e(count($pets) === 1 ? $pets[0]['name'] . ' ' . $this->Translate('inside') : $this->Translate('All inside'));
+        } elseif (count($outside) === count($pets) && count($pets) > 1) {
+            $headline = '<span>' . $e($this->Translate('All outside')) . '</span>';
+        } else {
+            $headline = $e(implode(', ', array_column($outside, 'name'))) . ' <span>' . $e($this->Translate('outside')) . '</span>';
+        }
+        $sub = [];
+        if ($error) {
+            $sub[] = $this->ReadAttributeString('LastError') !== '' ? $this->ReadAttributeString('LastError') : $this->Translate('Sure Petcare cloud not reachable');
+        } elseif ($flap !== null) {
+            $lock = [0 => 'Open', 1 => 'Only in', 2 => 'Only out', 3 => 'Locked'][$flap['lock']] ?? 'Open';
+            $sub[] = $this->Translate('Flap') . ' ' . strtolower($this->Translate($lock));
+            if (!empty($flap['curfew']['active'])) {
+                $sub[] = $this->Translate('Curfew') . ' ' . $this->Translate('active');
+            }
+            if (isset($flap['battery'])) {
+                $sub[] = $this->Translate('Battery') . ' ' . $flap['battery'] . ' %';
+            }
+            if ($offline) {
+                $sub[] = $this->Translate('Offline');
+            }
+        }
+
+        // photo stack (up to 3, the ones outside first) and one row per pet
+        $order = $pets;
+        usort($order, fn ($a, $b) => ((int) $b['where'] === 2) <=> ((int) $a['where'] === 2));
+        $photos = $this->PetPhotos($pets);
+        $stack = '';
+        $shown = array_slice($order, 0, 3);
+        foreach ($shown as $i => $pet) {
+            $k = (int) $pet['where'] === 2 ? $orange : $green;
+            $stack .= '<i class="sfs-p sfs-p' . (count($shown) === 1 ? 0 : $i + 1) . (count($shown) === 3 ? ' sfs-s3' : '') . '" style="--k:' . $k
+                . ';background-image:url(' . $photos[(string) $pet['id']] . ')"></i>';
+        }
+        $statistics = json_decode($this->ReadAttributeString('Statistics'), true) ?: [];
+        $list = '';
+        foreach ($pets as $pet) {
+            $in = (int) $pet['where'] !== 2;
+            $k = $in ? $green : $orange;
+            $since = $pet['since'] > 0 ? ' ' . date(date('Ymd', $pet['since']) === date('Ymd') ? 'H:i' : 'd.m. H:i', $pet['since']) : '';
+            $s = $statistics[(string) $pet['id']] ?? null;
+            $today = $s === null ? '' : '<small>' . (int) $s['outings'] . '× · ' . $e($this->Minutes((int) $s['outside'])) . '</small>';
+            $list .= '<div class="sfs-ar" style="--k:' . $k . '"><span>' . $e($pet['name']) . $today . '</span>'
+                . '<b>' . $e($this->Translate($in ? 'Inside' : 'Outside')) . $e($since) . '</b></div>';
+        }
+
+        $dark = '--fg:#eef2f6;--sub:#a3adb8;--card:#24272b';
+        $light = '--fg:#1f2933;--sub:#5d6873;--card:#f4f6f9';
+        $theme = $this->ReadPropertyInteger('TileTheme');
+        $vars = '.sfs-pw{' . ($theme === 2 ? $light : $dark) . '}';
+        if ($theme === 0) {
+            $vars .= '@media (prefers-color-scheme: light){.sfs-pw:not(.sfs-vd){' . $light . '}}.sfs-pw.sfs-vl{' . $light . '}';
+        }
+        $css = '<style>'
+            . 'html,body{margin:0;height:100%;background:transparent;font-family:"Segoe UI",Arial,sans-serif;overflow:hidden}'
+            . '.sfs-pw{height:100%;min-height:120px;box-sizing:border-box;container-type:size;border:1px solid ' . $color . '55;border-radius:12px;color:var(--fg);overflow:hidden;'
+            . 'background:radial-gradient(120% 80% at 50% 0%,' . $color . '29 0,transparent 60%),linear-gradient(160deg,var(--card),color-mix(in srgb,var(--card) 85%,#000))}'
+            . '.sfs-pw *{box-sizing:border-box}'
+            . '.sfs-px{height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(12px,6cqmin,32px);padding:clamp(10px,6cqmin,22px)}'
+            . '.sfs-st{position:relative;flex:none;width:min(36cqw,72cqh);aspect-ratio:1}'
+            . '.sfs-p{position:absolute;width:64%;aspect-ratio:1;border-radius:50%;background:#333 center/cover no-repeat;'
+            . 'border:clamp(3px,1.4cqmin,5px) solid var(--k);box-shadow:0 0 clamp(8px,4cqmin,18px) -2px var(--k),0 2px 6px rgba(0,0,0,.4)}'
+            . '.sfs-p0{width:86%;left:7%;top:7%}.sfs-p1{left:0;top:0}.sfs-p2{right:0;bottom:0}'
+            . '.sfs-s3{width:54%}.sfs-s3.sfs-p1{left:0;top:4%}.sfs-s3.sfs-p2{right:0;top:0;bottom:auto}.sfs-p3{width:54%;left:23%;bottom:0}'
+            . '.sfs-pt{min-width:0;flex:1;max-width:28em;display:flex;flex-direction:column;gap:clamp(3px,1.8cqmin,7px)}'
+            . '.sfs-ph{font-size:clamp(16px,8.5cqmin,32px);font-weight:700;line-height:1.1}.sfs-ph span{color:' . $color . '}'
+            . '.sfs-ps{font-size:clamp(12px,4.8cqmin,17px);color:var(--sub)}'
+            . '.sfs-ar{display:flex;align-items:center;gap:.5em;font-size:clamp(13px,5.4cqmin,20px);white-space:nowrap}'
+            . '.sfs-ar span{overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column;line-height:1.15}.sfs-ar small{font-size:.75em;color:var(--sub)}'
+            . '.sfs-ar b{margin-left:auto;font-size:.82em;font-weight:600;border:1px solid var(--k);border-radius:1em;padding:.15em .65em;background:color-mix(in srgb,var(--k) 22%,transparent)}'
+            . '@container (max-aspect-ratio:6/5){.sfs-px{flex-direction:column;text-align:center}.sfs-st{width:min(52cqw,40cqh)}.sfs-pt{align-items:center;width:100%}.sfs-ar{width:100%;text-align:left}}'
+            . $vars
+            . '</style>';
+
+        return $css . '<div class="sfs-pw"><div class="sfs-px"><div class="sfs-st">' . $stack . '</div>'
+            . '<div class="sfs-pt"><div class="sfs-ph">' . $headline . '</div>'
+            . ($sub !== [] ? '<div class="sfs-ps">' . $e(implode(' · ', $sub)) . '</div>' : '')
+            . $list
+            . '</div></div></div>'
+            . ($theme === 0 ? $this->ThemeScript('sfs-pw') : '');
+    }
+
+    private function Minutes(int $minutes): string
+    {
+        return $minutes >= 60 ? intdiv($minutes, 60) . ' h ' . sprintf('%02d', $minutes % 60) : $minutes . ' min';
+    }
+
+    /** Automatic design: follows the card/text colors that the tile visualization passes to HTML content, otherwise prefers-color-scheme. */
+    private function ThemeScript(string $class): string
+    {
+        return '<script>(function(){var s=getComputedStyle(document.documentElement);'
+            . 'function l(n){var v=s.getPropertyValue(n).replace(/[^0-9a-f]/gi,"");if(v.length<6){return -1;}'
+            . 'v=v.length===8&&/^ff/i.test(v)?v.slice(2):v.slice(0,6);var c=parseInt(v,16);return 0.299*(c>>16)+0.587*(c>>8&255)+0.114*(c&255);}'
+            . 'var b=l("--card-color"),f=l("--content-color");if(b<0){return;}'
+            . 'document.querySelectorAll(".' . $class . '").forEach(function(e){e.classList.add(b<(f<0?128:f)?"sfs-vd":"sfs-vl");});})();</script>';
+    }
+
+    private function TileData(bool $withPhotos = false): array
     {
         $state = json_decode($this->ReadAttributeString('State'), true) ?: [];
         $statistics = json_decode($this->ReadAttributeString('Statistics'), true) ?: [];
@@ -880,6 +1181,7 @@ class SureFlapConnect extends IPSModule
         }
         return ['pets' => $pets, 'flaps' => $flaps, 'hub' => $hub, 'last' => (int) ($state['time'] ?? 0), 'status' => $this->GetStatus(),
             'error'    => $this->GetStatus() === IS_ACTIVE ? '' : $this->ReadAttributeString('LastError'), 'now' => time(),
-            'theme'    => $this->ReadPropertyInteger('TileTheme'), 't' => $translations];
+            'theme'    => $this->ReadPropertyInteger('TileTheme'), 't' => $translations,
+            'photos'   => $withPhotos ? $this->PetPhotos($state['pets'] ?? []) : null];
     }
 }

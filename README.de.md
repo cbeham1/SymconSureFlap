@@ -11,6 +11,8 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
 * Batterie in % (aus der Spannung, Grenzen einstellbar) und Spannung, Online-Status, Signalstärke
 * Hub: LED (aus / gedimmt / hell), Online-Status
 * Kachel (HTML-SDK): Tiere mit 24-h-Leiste, Sperrmodus-Knöpfe, Batterie, Ausgangssperre
+* Optional kompakte **Statuskachel** (HTML-Box-Variable „Statuskachel“, für die Hauptseite): runde Tierfotos mit Ring in der Ortsfarbe, wer draußen ist, Klappenmodus, Batterie, eine Zeile je Tier
+* **Tierfotos**: eigenes Foto je Tier (Formular → „Fotos der Tiere“, beliebig viele Tiere), sonst das Foto aus der Sure-Petcare-App, sonst ein Platzhalter
 * Robuster Cloud-Zugriff: Token-Erneuerung bei HTTP 401, Wartezeit bei Fehlern (max. 15 min), schnelles Nachlesen nach Befehlen,
   Instanzstatus für fehlende Zugangsdaten / Anmeldefehler / keine Verbindung
 * Übernimmt die Variablen des alten Moduls *SurePetcare* (Objekt-IDs, Links und Archiv bleiben)

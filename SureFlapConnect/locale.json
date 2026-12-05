@@ -102,7 +102,28 @@
             "No data yet": "Noch keine Daten",
             "Correct location": "Ort korrigieren",
             "Last 24 h": "Letzte 24 h",
-            "now": "jetzt"
+            "now": "jetzt",
+            "Status tile": "Statuskachel",
+            "Compact status tile (HTML box variable)": "Kompakte Statuskachel (HTML-Box-Variable)",
+            "All inside": "Alle im Haus",
+            "All outside": "Alle draußen",
+            "outside": "draußen",
+            "Flap": "Klappe",
+            "inside": "im Haus",
+            "Own photo": "eigenes Foto",
+            "Photo of the Sure Petcare app": "Foto aus der Sure-Petcare-App",
+            "Placeholder": "Platzhalter",
+            "Photo": "Foto",
+            "photo": "Foto",
+            "Save photo": "Foto speichern",
+            "Remove": "Entfernen",
+            "The pets appear here after the first update.": "Die Tiere erscheinen hier nach der ersten Aktualisierung.",
+            "Without an own photo the photo of the Sure Petcare app is used, otherwise a placeholder.": "Ohne eigenes Foto wird das Foto aus der Sure-Petcare-App verwendet, sonst ein Platzhalter.",
+            "Photos of the pets": "Fotos der Tiere",
+            "This is not an image (JPG, PNG or WebP)": "Das ist kein Bild (JPG, PNG oder WebP)",
+            "The image is too large (max. 1.5 MB)": "Das Bild ist zu groß (max. 1,5 MB)",
+            "Photo removed": "Foto entfernt",
+            "Photo saved": "Foto gespeichert"
         }
     }
 }

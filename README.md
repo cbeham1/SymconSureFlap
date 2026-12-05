@@ -15,6 +15,8 @@ via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** 
 * Battery in % (voltage based, thresholds adjustable) and voltage, online state, signal strength
 * Hub: LED (off / dimmed / bright), online state
 * Tile (HTML-SDK): pets with 24 h bar, lock mode buttons, battery, curfew
+* Optional compact **status tile** (HTML box variable "Status tile", for the main page): round pet photos with a ring in the location colour, who is outside, flap mode, battery, one row per pet
+* **Pet photos**: own photo per pet (form → "Photos of the pets", any number of pets), otherwise the photo of the Sure Petcare app, otherwise a placeholder
 * Robust cloud access: token renewal on HTTP 401, back-off on errors (max. 15 min), fast read-back after commands,
   instance status for missing credentials / failed login / no connection
 * Takes over the variables of the old module *SurePetcare* (object IDs, links and archive stay)
@@ -55,6 +57,7 @@ SUREFLAP_SetPetMode(int $InstanceID, int $DeviceID, int $PetID, int $Mode): bool
 SUREFLAP_SetPetLocation(int $InstanceID, int $PetID, int $Location): bool    // 1 inside, 2 outside
 SUREFLAP_SetHubLED(int $InstanceID, int $DeviceID, int $Mode): bool          // 0 off, 1 dimmed, 2 bright
 SUREFLAP_GetState(int $InstanceID): string                                   // JSON
+SUREFLAP_SetPetPhoto(int $InstanceID, int $PetID, string $Image): string     // base64 JPG/PNG/WebP, "" = remove
 SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 ```
 
@@ -66,6 +69,7 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 
 ## Changelog
 
+* 1.1 – tile with photo cards per pet, compact status tile (HTML box variable), pet photos (own / Sure Petcare app / placeholder), fix: time outside today counted old open records
 * 1.0 – first version
 
 ## License
