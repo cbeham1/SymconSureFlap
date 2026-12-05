@@ -3,6 +3,10 @@
 Integration of **Sure Petcare** devices (SureFlap Microchip Cat Flap Connect, Pet Door Connect, Hub, Feeder Connect, Felaqua Connect)
 via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** [README.de.md](README.de.md)
 
+![Tile](docs/tile.png)
+
+![Status tile](docs/status-tile.png)
+
 | Module | Purpose |
 |---|---|
 | **SureFlap Connect** | one Sure Petcare account (household); creates variables for all devices and pets; the instance is a tile |

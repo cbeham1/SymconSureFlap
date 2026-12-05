@@ -3,6 +3,10 @@
 Anbindung von **Sure-Petcare**-Geräten (SureFlap Mikrochip-Katzenklappe Connect, Haustierklappe Connect, Hub, Futterautomat Connect,
 Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kachel. **English:** [README.md](README.md)
 
+![Kachel](docs/tile.png)
+
+![Statuskachel](docs/status-tile.png)
+
 ## Funktionen
 
 * Tiere: Ort (im Haus / draußen, korrigierbar), seit wann, **Ausflüge heute, Zeit draußen heute, Ø pro Tag (7 Tage)**
