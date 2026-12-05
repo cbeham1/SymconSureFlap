@@ -12,7 +12,7 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 /* all sizes in em: the font grows with the tile; own class names with prefix (short names are used by the visualization) */
 .sft{height:100%;container-type:size;color:var(--fg);font-family:"Segoe UI",Roboto,Arial,sans-serif}
 .sf-in{height:100%;display:flex;flex-direction:column;gap:.5em;padding:44px 14px 10px;font-size:clamp(12px,min(2.7cqw,3.4cqh),19px);line-height:1.25;overflow:auto}
-.sf-pets{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.5em}
+.sf-pets{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:.5em}
 .sf-card{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:.55em .7em;display:flex;flex-direction:column;gap:.4em}
 .sf-hd{display:flex;align-items:center;gap:.5em}
 .sf-hd b{font-size:1.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -22,7 +22,7 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-sub{color:var(--sub);font-size:.85em}
 .sf-st{display:grid;grid-template-columns:repeat(3,1fr);gap:.35em}
 .sf-st div{display:flex;flex-direction:column;align-items:flex-start}
-.sf-st b{font-size:1.15em}.sf-st span{font-size:.72em;color:var(--sub);white-space:nowrap}
+.sf-st b{font-size:1.15em;white-space:nowrap}.sf-st span{font-size:.72em;color:var(--sub);white-space:nowrap}
 .sf-bar{position:relative;height:.7em;border-radius:.35em;background:color-mix(in srgb,var(--ok) 35%,var(--track));overflow:hidden}
 .sf-bar i{position:absolute;top:0;bottom:0;background:var(--warn);border-radius:2px}
 .sf-bar i.sf-now{background:repeating-linear-gradient(45deg,var(--warn) 0 4px,color-mix(in srgb,var(--warn) 60%,transparent) 4px 8px)}
