@@ -1267,7 +1267,7 @@ class SureFlapConnect extends IPSModule
         $translations = [];
         foreach (['Inside', 'Outside', 'since', 'Outings today', 'Outside today', 'Ø 7 days', 'Open', 'Only in', 'Only out', 'Locked',
             'Battery', 'Online', 'Offline', 'Curfew', 'active', 'off', 'Updated', 'Hub LED', 'Off', 'Dimmed', 'Bright', 'min', 'h',
-            'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest', 'First out', 'Last in',
+            'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest outing today', 'First out', 'Last in',
             'looked through', 'Unknown animal', 'today'] as $text) {
             $translations[$text] = $this->Translate($text);
         }

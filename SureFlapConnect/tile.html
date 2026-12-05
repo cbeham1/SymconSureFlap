@@ -30,10 +30,12 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-st b{font-size:1.25em;white-space:nowrap}.sf-st span{font-size:.75em;color:#d5dce1;white-space:nowrap}
 .sf-info{font-size:.78em;color:#dfe5ea;margin-top:.5em}
 .sf-alert{background:color-mix(in srgb,var(--bad) 22%,transparent);border:1px solid var(--bad);border-radius:10px;padding:.45em .8em;font-weight:600}
-.sf-bar{position:relative;height:.75em;border-radius:.3em;background:rgba(95,179,122,.6);margin-top:.7em;overflow:hidden}
+/* timeline: height grows with the card (more room on large tiles), hour marks every 3 h */
+.sf-bar{position:relative;height:clamp(.75em,7cqh,3.2em);border-radius:.3em;background:rgba(95,179,122,.6);margin-top:.7em;overflow:hidden}
 .sf-bar i{position:absolute;top:0;bottom:0;background:var(--out)}
+.sf-bar s{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.35);z-index:1}
 .sf-bar i.sf-now{background:repeating-linear-gradient(45deg,var(--out) 0 4px,#ffc56e 4px 8px)}
-.sf-ax{display:flex;justify-content:space-between;font-size:.7em;color:#cdd4da;margin-top:.2em}
+.sf-ax{display:flex;justify-content:space-between;font-size:.8em;color:#cdd4da;margin-top:.2em}
 /* flap bar */
 .sf-flap{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;background:var(--box);border:1px solid var(--line);border-radius:12px;padding:.55em .8em}
 .sf-flap>b{font-size:1.02em;white-space:nowrap}
@@ -87,9 +89,9 @@ function petCard(p) {
     + '<div class="sf-st"><div><b>' + (p.outings ?? '–') + '×</b><span>' + esc(T('Outings today')) + '</span></div>'
     + '<div><b>' + dur(p.outside) + '</b><span>' + esc(T('Outside today')) + '</span></div>'
     + '<div><b>' + dur(p.average) + '</b><span>' + esc(T('Ø 7 days')) + '</span></div>'
-    + (p.longest ? '<div><b>' + dur(p.longest) + '</b><span>' + esc(T('Longest')) + '</span></div>' : '') + '</div>'
+    + (p.longest ? '<div><b>' + dur(p.longest) + '</b><span>' + esc(T('Longest outing today')) + '</span></div>' : '') + '</div>'
     + (info.length ? '<div class="sf-info">' + esc(info.join(' · ')) + '</div>' : '')
-    + '<div class="sf-bar" title="' + esc(T('Last 24 h')) + '">' + segs + '</div><div class="sf-ax">' + ax + '</div></div></div>';
+    + '<div class="sf-bar" title="' + esc(T('Last 24 h')) + '">' + segs + [1, 2, 3, 4, 5, 6, 7].map(k => '<s style="left:' + (k * 12.5) + '%"></s>').join('') + '</div><div class="sf-ax">' + ax + '</div></div></div>';
 }
 
 function flapBar(f) {

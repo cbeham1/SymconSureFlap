@@ -75,6 +75,7 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 
 ## Changelog
 
+* 1.4 – label "Longest outing today", taller timeline with 3-hour marks
 * 1.3 – unknown animals at the flap (count today, last time, red notice in tile and status tile), looked through without passing, longest outing, first out / last in today
 * 1.2 – larger texts: the text on the photo cards grows with the card, status tile fills tall tiles
 * 1.1 – tile with photo cards per pet, compact status tile (HTML box variable), pet photos (own / Sure Petcare app / placeholder), fix: time outside today counted old open records
