@@ -28,6 +28,8 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-st{display:flex;gap:.45em;flex-wrap:wrap}
 .sf-st div{display:flex;flex-direction:column;padding:.35em .65em;border-radius:.6em;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .sf-st b{font-size:1.25em;white-space:nowrap}.sf-st span{font-size:.75em;color:#d5dce1;white-space:nowrap}
+.sf-info{font-size:.78em;color:#dfe5ea;margin-top:.5em}
+.sf-alert{background:color-mix(in srgb,var(--bad) 22%,transparent);border:1px solid var(--bad);border-radius:10px;padding:.45em .8em;font-weight:600}
 .sf-bar{position:relative;height:.75em;border-radius:.3em;background:rgba(95,179,122,.6);margin-top:.7em;overflow:hidden}
 .sf-bar i{position:absolute;top:0;bottom:0;background:var(--out)}
 .sf-bar i.sf-now{background:repeating-linear-gradient(45deg,var(--out) 0 4px,#ffc56e 4px 8px)}
@@ -73,6 +75,10 @@ function petCard(p) {
   }).join('');
   const ax = [0, 6, 12, 18, 24].map(h => '<span>' + (h === 24 ? T('now') : hm(start + h * 3600)) + '</span>').join('');
   const photo = P[p.id] ? 'background-image:url(' + P[p.id] + ');' : '';
+  const info = [];
+  if (p.firstOut) info.push(T('First out') + ' ' + hm(p.firstOut));
+  if (p.lastIn) info.push(T('Last in') + ' ' + hm(p.lastIn));
+  if (p.looked) info.push(p.looked + '× ' + T('looked through'));
   return '<div class="sf-card" style="--c:' + c + ';' + photo + '"><div class="sf-ov">'
     + (indoor ? '<span class="sf-tag">' + esc(T('Indoor pet')) + '</span>' : '')
     + '<button class="sf-chip" data-pet="' + p.id + '" data-where="' + (inside ? 2 : 1) + '" title="' + esc(T('Correct location')) + '">'
@@ -80,7 +86,9 @@ function petCard(p) {
     + '<div class="sf-name">' + esc(p.name) + '</div><div class="sf-since">' + esc(since) + '</div>'
     + '<div class="sf-st"><div><b>' + (p.outings ?? '–') + '×</b><span>' + esc(T('Outings today')) + '</span></div>'
     + '<div><b>' + dur(p.outside) + '</b><span>' + esc(T('Outside today')) + '</span></div>'
-    + '<div><b>' + dur(p.average) + '</b><span>' + esc(T('Ø 7 days')) + '</span></div></div>'
+    + '<div><b>' + dur(p.average) + '</b><span>' + esc(T('Ø 7 days')) + '</span></div>'
+    + (p.longest ? '<div><b>' + dur(p.longest) + '</b><span>' + esc(T('Longest')) + '</span></div>' : '') + '</div>'
+    + (info.length ? '<div class="sf-info">' + esc(info.join(' · ')) + '</div>' : '')
     + '<div class="sf-bar" title="' + esc(T('Last 24 h')) + '">' + segs + '</div><div class="sf-ax">' + ax + '</div></div></div>';
 }
 
@@ -109,6 +117,9 @@ function render() {
   if (D.error) h += '<div class="sf-err">' + esc(D.error) + '</div>';
   if (!(D.pets || []).length && !(D.flaps || []).length) h += '<div class="sf-sub">' + esc(T('No data yet')) + '</div>';
   if ((D.pets || []).length) h += '<div class="sf-pets">' + D.pets.map(petCard).join('') + '</div>';
+  if (D.unknown && D.unknown.today > 0) {
+    h += '<div class="sf-alert">⚠ ' + esc(T('Unknown animal')) + ' ' + esc(T('today')) + ': ' + D.unknown.today + '× · ' + hm(D.unknown.last) + '</div>';
+  }
   h += (D.flaps || []).map(flapBar).join('');
   const foot = [];
   if (D.hub) foot.push(T('Hub LED') + ': ' + T(['Off', 'Dimmed', 'Bright'][D.hub.led] || '–') + (D.hub.online ? '' : ' · ' + T('Offline')));

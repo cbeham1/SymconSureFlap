@@ -123,7 +123,19 @@
             "This is not an image (JPG, PNG or WebP)": "Das ist kein Bild (JPG, PNG oder WebP)",
             "The image is too large (max. 1.5 MB)": "Das Bild ist zu groß (max. 1,5 MB)",
             "Photo removed": "Foto entfernt",
-            "Photo saved": "Foto gespeichert"
+            "Photo saved": "Foto gespeichert",
+            "Unknown animals today": "Fremde Tiere heute",
+            "Unknown animal last seen": "Fremdes Tier zuletzt",
+            "longest outing today": "längster Ausflug heute",
+            "first out today": "heute zuerst raus",
+            "last in today": "heute zuletzt rein",
+            "looked through today": "heute durchgeschaut",
+            "Longest": "Längster",
+            "First out": "Zuerst raus",
+            "Last in": "Zuletzt rein",
+            "looked through": "durchgeschaut",
+            "Unknown animal": "Fremdes Tier",
+            "today": "heute"
         }
     }
 }

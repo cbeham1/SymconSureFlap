@@ -9,7 +9,8 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
 
 ## Funktionen
 
-* Tiere: Ort (im Haus / draußen, korrigierbar), seit wann, **Ausflüge heute, Zeit draußen heute, Ø pro Tag (7 Tage)**
+* Tiere: Ort (im Haus / draußen, korrigierbar), seit wann, **Ausflüge heute, Zeit draußen heute, Ø pro Tag (7 Tage)**, längster Ausflug, heute zuerst raus / zuletzt rein, **nur durchgeschaut**
+* **Fremde Tiere** an der Klappe (Bewegung ohne registrierten Chip): Anzahl heute, zuletzt, rote Meldung in Kachel und Statuskachel
 * Klappe: Sperrmodus (offen / nur rein / nur raus / verriegelt), **Ausgangssperre** (ein/aus, Sperr- und Freigabezeit in Ortszeit), Ausgangssperre aktiv
 * Mikrochip-Katzenklappe Connect: **Freigänger / Hauskatze** je Tier (Hauskatzen lässt die Klappe nicht hinaus)
 * Batterie in % (aus der Spannung, Grenzen einstellbar) und Spannung, Online-Status, Signalstärke

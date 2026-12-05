@@ -542,6 +542,10 @@ class SureFlapConnect extends IPSModule
             $this->MaintainVariable('PetOutings_' . $id, $name . ' ' . $this->Translate('outings today'), VARIABLETYPE_INTEGER, 'SUREFLAP.Count', $position + 2, true);
             $this->MaintainVariable('PetOutside_' . $id, $name . ' ' . $this->Translate('outside today'), VARIABLETYPE_INTEGER, 'SUREFLAP.Minutes', $position + 3, true);
             $this->MaintainVariable('PetOutsideAverage_' . $id, $name . ' ' . $this->Translate('outside per day (7 days)'), VARIABLETYPE_INTEGER, 'SUREFLAP.Minutes', $position + 4, true);
+            $this->MaintainVariable('PetLongest_' . $id, $name . ' ' . $this->Translate('longest outing today'), VARIABLETYPE_INTEGER, 'SUREFLAP.Minutes', $position + 5, true);
+            $this->MaintainVariable('PetFirstOut_' . $id, $name . ' ' . $this->Translate('first out today'), VARIABLETYPE_INTEGER, '~UnixTimestampTime', $position + 6, true);
+            $this->MaintainVariable('PetLastIn_' . $id, $name . ' ' . $this->Translate('last in today'), VARIABLETYPE_INTEGER, '~UnixTimestampTime', $position + 7, true);
+            $this->MaintainVariable('PetLooked_' . $id, $name . ' ' . $this->Translate('looked through today'), VARIABLETYPE_INTEGER, 'SUREFLAP.Count', $position + 8, true);
             $result[] = ['id' => $id, 'name' => $name, 'where' => $where, 'since' => $since, 'tag' => (int) ($pet['tag_id'] ?? 0),
                 'device'      => (int) ($pet['position']['device_id'] ?? 0)];
             $position += 10;
@@ -704,6 +708,9 @@ class SureFlapConnect extends IPSModule
             $outsideToday = 0;
             $outsideWeek = 0;
             $segments = [];
+            $longest = 0;
+            $firstOut = 0;
+            $lastIn = 0;
             foreach ($result['data']['data']['movement']['datapoints'] ?? [] as $dp) {
                 $from = (int) strtotime((string) ($dp['from'] ?? ''));
                 if ($from <= 0) {
@@ -726,6 +733,11 @@ class SureFlapConnect extends IPSModule
                 }
                 if ($from >= $today) {
                     $outings++;
+                    $longest = max($longest, $to - $from);
+                    $firstOut = $firstOut === 0 ? $from : min($firstOut, $from);
+                }
+                if (!$active && $to >= $today) {
+                    $lastIn = max($lastIn, $to);
                 }
                 $outsideToday += $this->Overlap($from, $to, $today, $now);
                 $outsideWeek += $this->Overlap($from, $to, $weekStart, $today);
@@ -737,6 +749,8 @@ class SureFlapConnect extends IPSModule
             if ((int) $pet['where'] === 2 && $pet['since'] > 0 && !$this->Covered($segments, (int) $pet['since'])) {
                 if ($pet['since'] >= $today) {
                     $outings++;
+                    $firstOut = $firstOut === 0 ? (int) $pet['since'] : min($firstOut, (int) $pet['since']);
+                    $longest = max($longest, $now - (int) $pet['since']);
                 }
                 $outsideToday += $this->Overlap((int) $pet['since'], $now, $today, $now);
                 $segments[] = [max((int) $pet['since'], $now - 86400), $now, true];
@@ -745,10 +759,82 @@ class SureFlapConnect extends IPSModule
             $this->SetValueIfChanged('PetOutings_' . $id, $outings);
             $this->SetValueIfChanged('PetOutside_' . $id, (int) round($outsideToday / 60));
             $this->SetValueIfChanged('PetOutsideAverage_' . $id, $average);
-            $statistics[(string) $id] = ['outings' => $outings, 'outside' => (int) round($outsideToday / 60), 'average' => $average, 'segments' => $segments];
+            $this->SetValueIfChanged('PetLongest_' . $id, (int) round($longest / 60));
+            $this->SetValueIfChanged('PetFirstOut_' . $id, $firstOut);
+            $this->SetValueIfChanged('PetLastIn_' . $id, $lastIn);
+            $statistics[(string) $id] = ['outings' => $outings, 'outside' => (int) round($outsideToday / 60), 'average' => $average, 'segments' => $segments,
+                'longest'                          => (int) round($longest / 60), 'firstOut' => $firstOut, 'lastIn' => $lastIn,
+                'looked'                           => $statistics[(string) $id]['looked'] ?? 0];
         }
+        $this->UpdateTimeline($household, $pets, $statistics, $today);
         $this->WriteAttributeString('Statistics', (string) json_encode($statistics));
         $this->WriteAttributeInteger('LastStatistics', $now);
+    }
+
+    /**
+     * Timeline of today: "looked through" per pet (movement direction 0) and unknown animals
+     * (movement without chip or timeline type 7 "unknown movement of the flap").
+     */
+    private function UpdateTimeline(int $household, array $pets, array &$statistics, int $today): void
+    {
+        // the cloud returns ~25 entries per page -> page back to the start of the day (max. 8 pages)
+        $events = [];
+        for ($page = 1; $page <= 8; $page++) {
+            $result = $this->Api('GET', '/api/timeline/household/' . $household . '?page_size=100&page=' . $page);
+            if ($result['code'] !== 200) {
+                $this->SendDebug('Timeline', 'HTTP ' . $result['code'], 0);
+                if ($page === 1) {
+                    return;
+                }
+                break;
+            }
+            $rows = $result['data']['data'] ?? [];
+            $events = array_merge($events, $rows);
+            $last = end($rows);
+            if ($rows === [] || $last === false || (int) strtotime((string) ($last['created_at'] ?? '')) < $today) {
+                break;
+            }
+        }
+        $tagToPet = [];
+        $looked = [];
+        foreach ($pets as $pet) {
+            $tagToPet[(int) $pet['tag']] = (int) $pet['id'];
+            $looked[(int) $pet['id']] = 0;
+        }
+        $unknown = 0;
+        $unknownLast = 0;
+        foreach ($events as $event) {
+            $time = (int) strtotime((string) ($event['created_at'] ?? ''));
+            if ($time < $today) {
+                continue;
+            }
+            $stranger = (int) ($event['type'] ?? -1) === 7;
+            foreach ($event['movements'] ?? [] as $movement) {
+                $petId = $tagToPet[(int) ($movement['tag_id'] ?? 0)] ?? 0;
+                if (empty($movement['tag_id'])) {
+                    $stranger = true;
+                } elseif ($petId > 0 && (int) ($movement['direction'] ?? -1) === 0) {
+                    $looked[$petId]++;
+                }
+            }
+            if ($stranger) {
+                $unknown++;
+                $unknownLast = max($unknownLast, $time);
+            }
+        }
+        foreach ($looked as $petId => $count) {
+            $this->SetValueIfChanged('PetLooked_' . $petId, $count);
+            if (isset($statistics[(string) $petId])) {
+                $statistics[(string) $petId]['looked'] = $count;
+            }
+        }
+        $this->MaintainVariable('UnknownToday', $this->Translate('Unknown animals today'), VARIABLETYPE_INTEGER, 'SUREFLAP.Count', 6, true);
+        $this->MaintainVariable('UnknownLast', $this->Translate('Unknown animal last seen'), VARIABLETYPE_INTEGER, '~UnixTimestamp', 7, true);
+        $this->SetValueIfChanged('UnknownToday', $unknown);
+        if ($unknownLast > 0) {
+            $this->SetValueIfChanged('UnknownLast', $unknownLast);
+        }
+        $statistics['unknown'] = ['today' => $unknown, 'last' => $unknownLast > 0 ? $unknownLast : (int) $this->GetValueOrNull('UnknownLast')];
     }
 
     private function Overlap(int $from, int $to, int $start, int $end): int
@@ -1050,9 +1136,14 @@ class SureFlapConnect extends IPSModule
         $green = '#5fb37a';
         $orange = '#f0a33a';
         $red = '#e05a4f';
-        $color = $error || $offline || $lowBattery ? $red : ($outside === [] ? $green : $orange);
+        $unknown = (json_decode($this->ReadAttributeString('Statistics'), true) ?: [])['unknown'] ?? ['today' => 0, 'last' => 0];
+        $color = $error || $offline || $lowBattery || $unknown['today'] > 0 ? $red : ($outside === [] ? $green : $orange);
 
         // headline and sub line
+        $sub = [];
+        if ($unknown['today'] > 0) {
+            $sub[] = '⚠ ' . $this->Translate('Unknown animal') . ' ' . date('H:i', (int) $unknown['last']) . ($unknown['today'] > 1 ? ' (' . $unknown['today'] . '×)' : '');
+        }
         if ($pets === []) {
             $headline = $e($this->Translate('No data yet'));
         } elseif ($outside === []) {
@@ -1062,7 +1153,6 @@ class SureFlapConnect extends IPSModule
         } else {
             $headline = $e(implode(', ', array_column($outside, 'name'))) . ' <span>' . $e($this->Translate('outside')) . '</span>';
         }
-        $sub = [];
         if ($error) {
             $sub[] = $this->ReadAttributeString('LastError') !== '' ? $this->ReadAttributeString('LastError') : $this->Translate('Sure Petcare cloud not reachable');
         } elseif ($flap !== null) {
@@ -1161,7 +1251,8 @@ class SureFlapConnect extends IPSModule
         foreach ($state['pets'] ?? [] as $pet) {
             $s = $statistics[(string) $pet['id']] ?? [];
             $pets[] = $pet + ['outings' => $s['outings'] ?? null, 'outside' => $s['outside'] ?? null, 'average' => $s['average'] ?? null,
-                'segments'              => $s['segments'] ?? []];
+                'segments'              => $s['segments'] ?? [], 'longest' => $s['longest'] ?? null, 'firstOut' => $s['firstOut'] ?? 0,
+                'lastIn'                => $s['lastIn'] ?? 0, 'looked' => $s['looked'] ?? 0];
         }
         $flaps = [];
         $hub = null;
@@ -1176,12 +1267,14 @@ class SureFlapConnect extends IPSModule
         $translations = [];
         foreach (['Inside', 'Outside', 'since', 'Outings today', 'Outside today', 'Ø 7 days', 'Open', 'Only in', 'Only out', 'Locked',
             'Battery', 'Online', 'Offline', 'Curfew', 'active', 'off', 'Updated', 'Hub LED', 'Off', 'Dimmed', 'Bright', 'min', 'h',
-            'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now'] as $text) {
+            'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest', 'First out', 'Last in',
+            'looked through', 'Unknown animal', 'today'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
         return ['pets' => $pets, 'flaps' => $flaps, 'hub' => $hub, 'last' => (int) ($state['time'] ?? 0), 'status' => $this->GetStatus(),
             'error'    => $this->GetStatus() === IS_ACTIVE ? '' : $this->ReadAttributeString('LastError'), 'now' => time(),
             'theme'    => $this->ReadPropertyInteger('TileTheme'), 't' => $translations,
-            'photos'   => $withPhotos ? $this->PetPhotos($state['pets'] ?? []) : null];
+            'photos'   => $withPhotos ? $this->PetPhotos($state['pets'] ?? []) : null,
+            'unknown'  => $statistics['unknown'] ?? ['today' => 0, 'last' => 0]];
     }
 }

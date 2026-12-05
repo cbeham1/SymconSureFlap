@@ -45,6 +45,8 @@ are read the same way, but untested.
 | `PetLocation_<pet>` | int | 1 inside, 2 outside (action: correct location) |
 | `PetSince_<pet>` | int | timestamp of the last passage |
 | `PetOutings_<pet>`, `PetOutside_<pet>`, `PetOutsideAverage_<pet>` | int | outings today, minutes outside today, Ø minutes per day over the last 7 days |
+| `PetLongest_<pet>`, `PetFirstOut_<pet>`, `PetLastIn_<pet>`, `PetLooked_<pet>` | int | longest outing today (min), first out / last in today (time), looked through without passing today |
+| `UnknownToday`, `UnknownLast` | int | unknown animals at the flap today, last time (movement without registered chip) |
 | `Flap_<device>` | int | lock mode 0–3 (action) |
 | `Curfew_<device>`, `CurfewLock_<device>`, `CurfewUnlock_<device>`, `CurfewActive_<device>` | bool/string | curfew (action), times "HH:MM" local |
 | `PetMode_<device>_<pet>` | int | 2 outdoor pet, 3 indoor pet (action) |
@@ -73,6 +75,7 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 
 ## Changelog
 
+* 1.3 – unknown animals at the flap (count today, last time, red notice in tile and status tile), looked through without passing, longest outing, first out / last in today
 * 1.2 – larger texts: the text on the photo cards grows with the card, status tile fills tall tiles
 * 1.1 – tile with photo cards per pet, compact status tile (HTML box variable), pet photos (own / Sure Petcare app / placeholder), fix: time outside today counted old open records
 * 1.0 – first version
