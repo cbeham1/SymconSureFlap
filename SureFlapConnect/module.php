@@ -325,19 +325,19 @@ class SureFlapConnect extends IPSModule
      * Takes over the variables of an instance of the old module "SurePetcare" (SimonS): pet locations, lock mode,
      * battery, connection and hub LED keep their object IDs (scripts, links, archive). The old instance is stopped.
      */
-    public function MigrateLegacy(int $InstanceID): string
+    public function MigrateLegacy(int $OldInstanceID): string
     {
-        if (!IPS_InstanceExists($InstanceID) || IPS_GetInstance($InstanceID)['ModuleInfo']['ModuleID'] !== self::LEGACY_MODULE) {
+        if (!IPS_InstanceExists($OldInstanceID) || IPS_GetInstance($OldInstanceID)['ModuleInfo']['ModuleID'] !== self::LEGACY_MODULE) {
             throw new Exception($this->Translate('This is not an instance of the module SurePetcare'));
         }
         // stop the old instance (no more updates that recreate the variables)
-        if (@IPS_GetProperty($InstanceID, 'UpdateTimer') === true) {
-            IPS_SetProperty($InstanceID, 'UpdateTimer', false);
-            IPS_ApplyChanges($InstanceID);
+        if (@IPS_GetProperty($OldInstanceID, 'UpdateTimer') === true) {
+            IPS_SetProperty($OldInstanceID, 'UpdateTimer', false);
+            IPS_ApplyChanges($OldInstanceID);
         }
         $moved = [];
         $skipped = [];
-        foreach (IPS_GetChildrenIDs($InstanceID) as $child) {
+        foreach (IPS_GetChildrenIDs($OldInstanceID) as $child) {
             $object = IPS_GetObject($child);
             $ident = $object['ObjectIdent'];
             if ($object['ObjectType'] !== OBJECTTYPE_VARIABLE || !preg_match('/^(PetLocation|Flap|Hub|Battery|Connection)_\d+$/', $ident)) {
@@ -352,7 +352,7 @@ class SureFlapConnect extends IPSModule
             IPS_SetIdent($child, $ident);
             $moved[] = '#' . $child . ' ' . $ident;
         }
-        $this->LogMessage('MigrateLegacy #' . $InstanceID . ': ' . implode(', ', $moved), KL_NOTIFY);
+        $this->LogMessage('MigrateLegacy #' . $OldInstanceID . ': ' . implode(', ', $moved), KL_NOTIFY);
         if ($this->GetStatus() === IS_ACTIVE) {
             $this->Update();
         }
@@ -539,8 +539,20 @@ class SureFlapConnect extends IPSModule
                 if ($from <= 0) {
                     continue;
                 }
-                $active = (bool) ($dp['active'] ?? false) || empty($dp['to']);
-                $to = $active ? $now : (int) strtotime((string) $dp['to']);
+                // only an outing of a pet that is outside right now is open; datapoints without end are incomplete records
+                $active = (bool) ($dp['active'] ?? false) && (int) $pet['where'] === 2;
+                if ($active) {
+                    $to = $now;
+                } elseif (!empty($dp['to'])) {
+                    $to = (int) strtotime((string) $dp['to']);
+                } elseif ((int) ($dp['duration'] ?? 0) > 0) {
+                    $to = $from + (int) $dp['duration'];
+                } else {
+                    continue;
+                }
+                if ($to <= $from) {
+                    continue;
+                }
                 if ($from >= $today) {
                     $outings++;
                 }
