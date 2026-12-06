@@ -3,7 +3,7 @@
 Anbindung von **Sure-Petcare**-Geräten (SureFlap Mikrochip-Katzenklappe Connect, Haustierklappe Connect, Hub, Futterautomat Connect,
 Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kachel. **English:** [README.md](README.md)
 
-![Kachel](docs/tile.png)
+![Kachel](docs/tile-dial.png)
 
 ![Statuskachel](docs/status-tile.png)
 
@@ -15,7 +15,7 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
 * Mikrochip-Katzenklappe Connect: **Freigänger / Hauskatze** je Tier (Hauskatzen lässt die Klappe nicht hinaus)
 * Batterie in % (aus der Spannung, Grenzen einstellbar) und Spannung, Online-Status, Signalstärke
 * Hub: LED (aus / gedimmt / hell), Online-Status
-* Kachel (HTML-SDK): Tiere mit 24-h-Leiste, Sperrmodus-Knöpfe, Batterie, Ausgangssperre
+* Kachel (HTML-SDK): je Katze der Tag als 24-Stunden-Zifferblatt um das Foto (orange draußen, grün im Haus, Zeiger = jetzt, Uhrzeit jedes Wechsels am Ring), Kennzahlen daneben, Knopf „Einsperren“ je Katze; Klappe mit Sperrmodus-Knöpfen, Batteriesymbol, Ausgangssperre. Umschalten wird sofort angezeigt.
 * Optional kompakte **Statuskachel** (HTML-Box-Variable „Statuskachel“, für die Hauptseite): runde Tierfotos mit Ring in der Ortsfarbe, wer draußen ist, Klappenmodus, Batterie, eine Zeile je Tier
 * **Tierfotos**: eigenes Foto je Tier (Formular → „Fotos der Tiere“, beliebig viele Tiere), sonst das Foto aus der Sure-Petcare-App, sonst ein Platzhalter
 * Robuster Cloud-Zugriff: Token-Erneuerung bei HTTP 401, Wartezeit bei Fehlern (max. 15 min), schnelles Nachlesen nach Befehlen,

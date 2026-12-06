@@ -3,7 +3,7 @@
 Integration of **Sure Petcare** devices (SureFlap Microchip Cat Flap Connect, Pet Door Connect, Hub, Feeder Connect, Felaqua Connect)
 via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** [README.de.md](README.de.md)
 
-![Tile](docs/tile.png)
+![Tile](docs/tile-dial.png)
 
 ![Status tile](docs/status-tile.png)
 
@@ -18,7 +18,7 @@ via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** 
 * Microchip Cat Flap Connect: **indoor / outdoor pet** per pet (indoor pets are not let out)
 * Battery in % (voltage based, thresholds adjustable) and voltage, online state, signal strength
 * Hub: LED (off / dimmed / bright), online state
-* Tile (HTML-SDK): pets with 24 h bar, lock mode buttons, battery, curfew
+* Tile (HTML-SDK): per pet the day as a 24-hour dial around the photo (orange outside, green inside, needle = now, times of every change around the dial), figures beside it, button "Keep inside" per pet; flap with lock mode buttons, battery symbol, curfew. Commands show at once.
 * Optional compact **status tile** (HTML box variable "Status tile", for the main page): round pet photos with a ring in the location colour, who is outside, flap mode, battery, one row per pet
 * **Pet photos**: own photo per pet (form → "Photos of the pets", any number of pets), otherwise the photo of the Sure Petcare app, otherwise a placeholder
 * Robust cloud access: token renewal on HTTP 401, back-off on errors (max. 15 min), fast read-back after commands,
