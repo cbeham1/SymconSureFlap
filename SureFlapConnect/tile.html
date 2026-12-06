@@ -35,7 +35,12 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-bar i{position:absolute;top:0;bottom:0;background:var(--out)}
 .sf-bar s{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.35);z-index:1}
 .sf-bar i.sf-now{background:repeating-linear-gradient(45deg,var(--out) 0 4px,#ffc56e 4px 8px)}
-.sf-ax{display:flex;justify-content:space-between;font-size:.8em;color:#cdd4da;margin-top:.2em}
+.sf-bar .sf-fut{position:absolute;top:0;bottom:0;right:0;background:rgba(40,44,50,.85)}
+.sf-bar .sf-nowl{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);z-index:2}
+.sf-ax{position:relative;height:1.3em;font-size:.8em;color:#cdd4da;margin-top:.25em}
+.sf-ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.sf-ax span:first-child{transform:none}.sf-ax span:last-child{transform:translateX(-100%)}
+@container (max-width:460px){.sf-ax .sf-odd{display:none}}
 /* flap bar */
 .sf-flap{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;background:var(--box);border:1px solid var(--line);border-radius:12px;padding:.55em .8em}
 .sf-flap>b{font-size:1.02em;white-space:nowrap}
@@ -69,13 +74,15 @@ function petCard(p) {
   const inside = p.where !== 2, c = inside ? 'var(--in)' : 'var(--out)';
   const since = p.since ? T('since') + ' ' + hm(p.since) + ' · ' + dur(Math.max(0, Math.round((now() - p.since) / 60))) : '';
   const indoor = (D.flaps || []).some(f => f.petModes && f.petModes[p.id] === 3);
-  const end = now(), start = end - 86400;
+  // today 0:00 - 24:00: green = inside (until now), orange = outside, grey = rest of the day, line = now
+  const cur = now(), d0 = new Date(cur * 1000); d0.setHours(0, 0, 0, 0);
+  const start = Math.floor(d0.getTime() / 1000), len = 86400, pct = t => ((t - start) / len * 100).toFixed(2);
   const segs = (p.segments || []).map(s => {
-    const a = Math.max(s[0], start), b = Math.min(s[2] ? end : s[1], end);
+    const a = Math.max(s[0], start), b = Math.min(s[2] ? cur : s[1], cur);
     if (b <= a) return '';
-    return '<i class="' + (s[2] ? 'sf-now' : '') + '" style="left:' + ((a - start) / 864).toFixed(2) + '%;width:' + Math.max(.5, (b - a) / 864).toFixed(2) + '%"></i>';
-  }).join('');
-  const ax = [0, 6, 12, 18, 24].map(h => '<span>' + (h === 24 ? T('now') : hm(start + h * 3600)) + '</span>').join('');
+    return '<i class="' + (s[2] ? 'sf-now' : '') + '" style="left:' + pct(a) + '%;width:' + Math.max(.4, (b - a) / len * 100).toFixed(2) + '%"></i>';
+  }).join('') + '<b class="sf-fut" style="left:' + pct(cur) + '%"></b><u class="sf-nowl" style="left:' + pct(cur) + '%"></u>';
+  const ax = [0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => '<span' + (h % 6 ? ' class="sf-odd"' : '') + ' style="left:' + (h / 24 * 100).toFixed(2) + '%">' + h + ':00</span>').join('');
   const photo = P[p.id] ? 'background-image:url(' + P[p.id] + ');' : '';
   const info = [];
   if (p.firstOut) info.push(T('First out') + ' ' + hm(p.firstOut));
