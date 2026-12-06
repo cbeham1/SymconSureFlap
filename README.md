@@ -75,6 +75,7 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 
 ## Changelog
 
+* 1.6 – new tile design: the day as a 24-hour dial around the pet photo (orange outside, green inside, needle = now), figures beside it, button "Keep inside" per pet; fix: an outing over midnight no longer counts twice (first out 0:00)
 * 1.5 – commands show at once in tile and variable (held 60 s until the cloud confirms, no jumping back), immediate feedback on tap, battery symbol
 * 1.4 – label "Longest outing today", taller timeline for today 0:00–24:00 with 3-hour marks and a now line
 * 1.3 – unknown animals at the flap (count today, last time, red notice in tile and status tile), looked through without passing, longest outing, first out / last in today

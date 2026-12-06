@@ -733,6 +733,7 @@ class SureFlapConnect extends IPSModule
             $longest = 0;
             $firstOut = 0;
             $lastIn = 0;
+            $prevFrom = 0;
             foreach ($result['data']['data']['movement']['datapoints'] ?? [] as $dp) {
                 $from = (int) strtotime((string) ($dp['from'] ?? ''));
                 if ($from <= 0) {
@@ -753,11 +754,16 @@ class SureFlapConnect extends IPSModule
                 if ($to <= $from) {
                     continue;
                 }
-                if ($from >= $today) {
+                // the report splits an outing over midnight: the part from 0:00 is no new outing
+                $continued = abs($from - $today) <= 90;
+                if ($from >= $today && !$continued) {
                     $outings++;
-                    $longest = max($longest, $to - $from);
                     $firstOut = $firstOut === 0 ? $from : min($firstOut, $from);
                 }
+                if ($from >= $today) {
+                    $longest = max($longest, $to - ($continued ? $prevFrom : $from));
+                }
+                $prevFrom = $from;
                 if (!$active && $to >= $today) {
                     $lastIn = max($lastIn, $to);
                 }
@@ -1356,7 +1362,7 @@ class SureFlapConnect extends IPSModule
         $translations = [];
         foreach (['Inside', 'Outside', 'since', 'Outings today', 'Outside today', 'Ø 7 days', 'Open', 'Only in', 'Only out', 'Locked',
             'Battery', 'Online', 'Offline', 'Curfew', 'active', 'off', 'Updated', 'Hub LED', 'Off', 'Dimmed', 'Bright', 'min', 'h',
-            'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest outing today', 'First out', 'Last in',
+            'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest outing today', 'Keep inside', 'Let out again', 'First out', 'Last in',
             'looked through', 'Unknown animal', 'today'] as $text) {
             $translations[$text] = $this->Translate($text);
         }

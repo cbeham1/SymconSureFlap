@@ -11,37 +11,31 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 *{box-sizing:border-box}
 /* sizes in em: the font grows with the tile; own class names with prefix (short names are used by the visualization) */
 .sft{height:100%;container-type:size;color:var(--fg);font-family:"Segoe UI",Roboto,Arial,sans-serif}
-.sf-in{height:100%;display:flex;flex-direction:column;gap:.6em;padding:44px 14px 12px;font-size:clamp(13px,min(2.3cqw,3.6cqh),30px);line-height:1.25;overflow:auto}
+.sf-in{height:100%;min-width:0;display:flex;flex-direction:column;gap:.6em;padding:44px 14px 12px;font-size:clamp(13px,min(2.3cqw,3.6cqh),30px);line-height:1.25;overflow:auto}
 .sf-err{color:var(--bad);font-size:.85em}
 .sf-sub{color:var(--sub);font-size:.85em}
-/* pet photo cards */
-.sf-pets{flex:1;min-height:12em;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));grid-auto-rows:minmax(12em,1fr);gap:.7em}
-/* the text on the photo grows with the card */
-.sf-card{container-type:size;position:relative;border-radius:14px;overflow:hidden;background:#111 center/cover no-repeat;border:2px solid var(--c);box-shadow:0 0 1.3em -.4em var(--c)}
-.sf-ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:.9em;color:#fff;font-size:clamp(13px,min(3.4cqw,4.6cqh),34px);
- background:linear-gradient(180deg,rgba(0,0,0,0) 28%,rgba(0,0,0,.55) 58%,rgba(0,0,0,.88))}
-.sf-chip{position:absolute;top:.7em;right:.7em;font:700 .85em "Segoe UI",Roboto,Arial,sans-serif;padding:.35em .9em;border-radius:1.2em;border:none;background:var(--c);color:#14161a;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.sf-chip.sf-ask{background:var(--bad);color:#fff}
-.sf-tag{position:absolute;top:.75em;left:.7em;font-size:.72em;font-weight:600;padding:.25em .7em;border-radius:1em;background:rgba(94,200,229,.9);color:#10252d}
-.sf-name{font-size:1.9em;font-weight:700;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.5)}
-.sf-since{font-size:.9em;color:#e3e8ec;margin:.3em 0 .65em}
-.sf-st{display:flex;gap:.45em;flex-wrap:wrap}
-.sf-st div{display:flex;flex-direction:column;padding:.35em .65em;border-radius:.6em;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.sf-st b{font-size:1.25em;white-space:nowrap}.sf-st span{font-size:.75em;color:#d5dce1;white-space:nowrap}
-.sf-info{font-size:.78em;color:#dfe5ea;margin-top:.5em}
-.sf-alert{background:color-mix(in srgb,var(--bad) 22%,transparent);border:1px solid var(--bad);border-radius:10px;padding:.45em .8em;font-weight:600}
-/* timeline: height grows with the card (more room on large tiles), hour marks every 3 h */
-.sf-bar{position:relative;height:clamp(.75em,7cqh,3.2em);border-radius:.3em;background:rgba(95,179,122,.6);margin-top:.7em;overflow:hidden}
-.sf-bar i{position:absolute;top:0;bottom:0;background:var(--out)}
-.sf-bar s{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.35);z-index:1}
-.sf-bar i.sf-now{background:repeating-linear-gradient(45deg,var(--out) 0 4px,#ffc56e 4px 8px)}
-.sf-bar .sf-fut{position:absolute;top:0;bottom:0;right:0;background:rgba(40,44,50,.85)}
-.sf-bar .sf-nowl{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);z-index:2}
-.sf-ax{position:relative;height:1.3em;font-size:.8em;color:#cdd4da;margin-top:.25em}
-.sf-ax span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
-.sf-ax span:first-child{transform:none}.sf-ax span:last-child{transform:translateX(-100%)}
-@container (max-width:460px){.sf-ax .sf-odd{display:none}}
-/* flap bar */
+/* pet cards (design G2): the day as a 24-hour dial around the photo, figures beside it */
+.sf-pets{flex:1;min-width:0;min-height:12em;display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));grid-auto-rows:minmax(12em,1fr);gap:.7em}
+.sf-card{container-type:size;position:relative;border-radius:16px;overflow:hidden;background:var(--box);border:1px solid var(--line)}
+.sf-card::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 22% 45%,color-mix(in srgb,var(--c) 16%,transparent),transparent 70%);pointer-events:none}
+.sf-cin{position:relative;height:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 clamp(10px,4cqw,34px);padding:clamp(8px,3cqmin,22px);font-size:clamp(12px,min(3.1cqw,6cqh),28px)}
+.sf-ring{position:relative;width:min(31cqw,70cqh);aspect-ratio:1;margin:2.3em}
+.sf-dial{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 60%,#000 61%);mask:radial-gradient(circle,transparent 60%,#000 61%)}
+.sf-av{position:absolute;inset:25%;border-radius:50%;background:#333 center/cover no-repeat;box-shadow:0 0 0 3px var(--c),0 6px 20px rgba(0,0,0,.45)}
+.sf-needle{position:absolute;left:50%;top:50%;width:3px;height:50%;margin-left:-1.5px;transform-origin:50% 0;background:linear-gradient(transparent 0 57%,#fff 57% 100%);filter:drop-shadow(0 0 3px rgba(255,255,255,.8))}
+.sf-tick{position:absolute;font-size:.62em;color:var(--sub);transform:translate(-50%,-50%);white-space:nowrap}
+.sf-t{min-width:0}
+.sf-name{font-size:1.75em;font-weight:700;line-height:1.05;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.sf-tag{font-size:.42em;font-weight:600;padding:.25em .7em;border-radius:1em;background:rgba(94,200,229,.9);color:#10252d}
+.sf-chip{display:inline-block;margin:.35em 0 .7em;font:600 .92em "Segoe UI",Roboto,Arial,sans-serif;color:var(--c);background:none;border:none;padding:0;cursor:pointer;text-align:left}
+.sf-chip.sf-ask{color:var(--bad)}
+.sf-keep{display:inline-flex;align-items:center;gap:.45em;margin-top:.8em;font:600 .88em "Segoe UI",Roboto,Arial,sans-serif;padding:.5em 1em;border-radius:2em;border:1px solid var(--line);background:var(--box);color:var(--fg);cursor:pointer}
+.sf-keep svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sf-keep.sf-on{background:color-mix(in srgb,var(--blue) 28%,transparent);border-color:var(--blue);color:var(--fg)}
+.sf-dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:.35em 1.1em;margin:0;font-size:.9em}
+.sf-dl dt{color:var(--sub);white-space:nowrap}.sf-dl dd{margin:0;font-weight:600;white-space:nowrap}
+@container (max-aspect-ratio:1/1) or (max-width:520px){.sf-cin{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:center;font-size:clamp(11px,min(4.4cqw,3.5cqh),26px)}.sf-ring{width:min(46cqw,30cqh);margin:1.5em}.sf-keep{margin-top:.5em}.sf-name{justify-content:center}.sf-dl{justify-content:center;text-align:left}}
+.sf-alert{background:color-mix(in srgb,var(--bad) 22%,transparent);border:1px solid var(--bad);border-radius:10px;padding:.45em .8em;font-weight:600}/* flap bar */
 .sf-flap{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;background:var(--box);border:1px solid var(--line);border-radius:12px;padding:.55em .8em}
 .sf-flap>b{font-size:1.02em;white-space:nowrap}
 .sf-dot{width:.55em;height:.55em;border-radius:50%;background:var(--c);display:inline-block;margin-right:.3em}
@@ -73,35 +67,41 @@ const LOCK = [['Open', 'var(--in)'], ['Only in', 'var(--blue)'], ['Only out', 'v
 
 function petCard(p) {
   const inside = p.where !== 2, c = inside ? 'var(--in)' : 'var(--out)';
-  const since = p.since ? T('since') + ' ' + hm(p.since) + ' · ' + dur(Math.max(0, Math.round((now() - p.since) / 60))) : '';
+  const since = p.since ? T(inside ? 'Inside' : 'Outside') + ' ' + T('since') + ' ' + hm(p.since) + ' · ' + dur(Math.max(0, Math.round((now() - p.since) / 60))) : T(inside ? 'Inside' : 'Outside');
   const indoor = (D.flaps || []).some(f => f.petModes && f.petModes[p.id] === 3);
-  // today 0:00 - 24:00: green = inside (until now), orange = outside, grey = rest of the day, line = now
+  // dial: today 0:00 (top) - 24:00, orange = outside, green = inside, grey = rest of the day, needle = now
   const cur = now(), d0 = new Date(cur * 1000); d0.setHours(0, 0, 0, 0);
-  const start = Math.floor(d0.getTime() / 1000), len = 86400, pct = t => ((t - start) / len * 100).toFixed(2);
-  const segs = (p.segments || []).map(s => {
-    const a = Math.max(s[0], start), b = Math.min(s[2] ? cur : s[1], cur);
-    if (b <= a) return '';
-    return '<i class="' + (s[2] ? 'sf-now' : '') + '" style="left:' + pct(a) + '%;width:' + Math.max(.4, (b - a) / len * 100).toFixed(2) + '%"></i>';
-  }).join('') + '<b class="sf-fut" style="left:' + pct(cur) + '%"></b><u class="sf-nowl" style="left:' + pct(cur) + '%"></u>';
-  const ax = [0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => '<span' + (h % 6 ? ' class="sf-odd"' : '') + ' style="left:' + (h / 24 * 100).toFixed(2) + '%">' + h + ':00</span>').join('');
-  const photo = P[p.id] ? 'background-image:url(' + P[p.id] + ');' : '';
-  const info = [];
-  if (p.firstOut) info.push(T('First out') + ' ' + hm(p.firstOut));
-  if (p.lastIn) info.push(T('Last in') + ' ' + hm(p.lastIn));
-  if (p.looked) info.push(p.looked + '× ' + T('looked through'));
-  return '<div class="sf-card" style="--c:' + c + ';' + photo + '"><div class="sf-ov">'
-    + (indoor ? '<span class="sf-tag">' + esc(T('Indoor pet')) + '</span>' : '')
-    + '<button class="sf-chip" data-pet="' + p.id + '" data-where="' + (inside ? 2 : 1) + '" title="' + esc(T('Correct location')) + '">'
-    + esc(T(inside ? 'Inside' : 'Outside')) + '</button>'
-    + '<div class="sf-name">' + esc(p.name) + '</div><div class="sf-since">' + esc(since) + '</div>'
-    + '<div class="sf-st"><div><b>' + (p.outings ?? '–') + '×</b><span>' + esc(T('Outings today')) + '</span></div>'
-    + '<div><b>' + dur(p.outside) + '</b><span>' + esc(T('Outside today')) + '</span></div>'
-    + '<div><b>' + dur(p.average) + '</b><span>' + esc(T('Ø 7 days')) + '</span></div>'
-    + (p.longest ? '<div><b>' + dur(p.longest) + '</b><span>' + esc(T('Longest outing today')) + '</span></div>' : '') + '</div>'
-    + (info.length ? '<div class="sf-info">' + esc(info.join(' · ')) + '</div>' : '')
-    + '<div class="sf-bar" title="' + esc(T('Last 24 h')) + '">' + segs + [1, 2, 3, 4, 5, 6, 7].map(k => '<s style="left:' + (k * 12.5) + '%"></s>').join('') + '</div><div class="sf-ax">' + ax + '</div></div></div>';
+  const start = Math.floor(d0.getTime() / 1000), deg = t => ((t - start) / 86400 * 360).toFixed(2), nowDeg = deg(cur);
+  const segs = (p.segments || []).map(s => [Math.max(s[0], start), Math.min(s[2] ? cur : s[1], cur)]).filter(s => s[1] > s[0]).sort((x, y) => x[0] - y[0]);
+  const parts = [];
+  let pos = start;
+  segs.forEach(([a, b]) => {
+    if (a > pos) parts.push('var(--in) ' + deg(pos) + 'deg ' + deg(a) + 'deg');
+    const e = Math.max(b, a + 240);
+    parts.push('var(--out) ' + deg(a) + 'deg ' + deg(e) + 'deg');
+    pos = Math.max(pos, e);
+  });
+  if (pos < cur) parts.push('var(--in) ' + deg(pos) + 'deg ' + nowDeg + 'deg');
+  parts.push('var(--track) ' + nowDeg + 'deg 360deg');
+  const ticks = [0, 6, 12, 18].map(h => { const a = h / 24 * 2 * Math.PI; return '<span class="sf-tick" style="left:' + (50 + Math.sin(a) * 62).toFixed(1) + '%;top:' + (50 - Math.cos(a) * 60).toFixed(1) + '%">' + h + ':00</span>'; }).join('');
+  const photo = P[p.id] ? 'background-image:url(' + P[p.id] + ')' : '';
+  // keep inside (indoor pet at the Microchip Cat Flap): one button per pet, tap toggles
+  const flap = (D.flaps || []).find(f => f.petModes && f.petModes[p.id] !== undefined);
+  const keep = flap ? '<button class="sf-keep' + (indoor ? ' sf-on' : '') + '" data-pmflap="' + flap.id + '" data-pmpet="' + p.id + '" data-pmode="' + (indoor ? 2 : 3) + '">'
+    + '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="' + (indoor ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2') + '"/></svg>'
+    + esc(T(indoor ? 'Let out again' : 'Keep inside')) + '</button>' : '';
+  const rows = [[T('Outings today'), p.outings ?? '–'], [T('Outside today'), dur(p.outside)], [T('Longest outing today'), p.longest ? dur(p.longest) : '–']];
+  if (p.firstOut) rows.push([T('First out'), hm(p.firstOut)]);
+  if (p.lastIn) rows.push([T('Last in'), hm(p.lastIn)]);
+  if (p.looked) rows.push([T('looked through'), p.looked + '×']);
+  rows.push([T('Ø 7 days'), dur(p.average)]);
+  return '<div class="sf-card" style="--c:' + c + '"><div class="sf-cin">'
+    + '<div class="sf-ring"><div class="sf-dial" style="background:conic-gradient(' + parts.join(',') + ')"></div><div class="sf-av" style="' + photo + '"></div>'
+    + '<div class="sf-needle" style="transform:rotate(' + (Number(nowDeg) + 180) + 'deg)"></div>' + ticks + '</div>'
+    + '<div class="sf-t"><div class="sf-name">' + esc(p.name) + (indoor ? '<span class="sf-tag">' + esc(T('Indoor pet')) + '</span>' : '') + '</div>'
+    + '<button class="sf-chip" data-pet="' + p.id + '" data-where="' + (inside ? 2 : 1) + '" title="' + esc(T('Correct location')) + '">' + esc(since) + '</button>'
+    + '<dl class="sf-dl">' + rows.map(r => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>' + keep + '</div></div></div>';
 }
-
 function flapBar(f) {
   let h = '<div class="sf-flap"><b><span class="sf-dot" style="--c:' + (f.online ? 'var(--in)' : 'var(--bad)') + '" title="'
     + esc(T(f.online ? 'Online' : 'Offline')) + '"></span>' + esc(f.name) + '</b>';
@@ -150,6 +150,12 @@ document.addEventListener('click', e => {
     const f = (D.flaps || []).find(x => String(x.id) === b.dataset.flap);
     if (f) { f.lock = Number(b.dataset.lock); render(); }
     act('Flap_' + b.dataset.flap, Number(b.dataset.lock));
+    return;
+  }
+  if (b.dataset.pmflap) {
+    const f = (D.flaps || []).find(x => String(x.id) === b.dataset.pmflap);
+    if (f && f.petModes) { f.petModes[b.dataset.pmpet] = Number(b.dataset.pmode); render(); }
+    act('PetMode_' + b.dataset.pmflap + '_' + b.dataset.pmpet, Number(b.dataset.pmode));
     return;
   }
   if (b.dataset.pet) {
