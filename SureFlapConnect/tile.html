@@ -18,12 +18,14 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-pets{flex:1;min-width:0;min-height:12em;display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));grid-auto-rows:minmax(12em,1fr);gap:.7em}
 .sf-card{container-type:size;position:relative;border-radius:16px;overflow:hidden;background:var(--box);border:1px solid var(--line)}
 .sf-card::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 22% 45%,color-mix(in srgb,var(--c) 16%,transparent),transparent 70%);pointer-events:none}
-.sf-cin{position:relative;height:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 clamp(10px,4cqw,34px);padding:clamp(8px,3cqmin,22px);font-size:clamp(12px,min(3.1cqw,6cqh),28px)}
-.sf-ring{position:relative;width:min(31cqw,70cqh);aspect-ratio:1;margin:2.3em}
+.sf-cin{position:relative;height:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 clamp(10px,4cqw,34px);padding:clamp(8px,3cqmin,22px);font-size:clamp(12px,min(2.55cqw,5.4cqh),27px)}
+.sf-ring{--rs:min(39cqw,80cqh);position:relative;width:var(--rs);aspect-ratio:1;margin:calc(var(--rs) * .2) calc(var(--rs) * .24)}
 .sf-dial{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 60%,#000 61%);mask:radial-gradient(circle,transparent 60%,#000 61%)}
-.sf-av{position:absolute;inset:25%;border-radius:50%;background:#333 center/cover no-repeat;box-shadow:0 0 0 3px var(--c),0 6px 20px rgba(0,0,0,.45)}
+.sf-av{position:absolute;inset:28%;border-radius:50%;background:#333 center/cover no-repeat;box-shadow:0 0 0 3px var(--c),0 6px 20px rgba(0,0,0,.45)}
 .sf-needle{position:absolute;left:50%;top:50%;width:3px;height:50%;margin-left:-1.5px;transform-origin:50% 0;background:linear-gradient(transparent 0 57%,#fff 57% 100%);filter:drop-shadow(0 0 3px rgba(255,255,255,.8))}
-.sf-tick{position:absolute;font-size:.62em;color:var(--sub);transform:translate(-50%,-50%);white-space:nowrap}
+.sf-tick{position:absolute;font-size:.55em;color:var(--sub);opacity:.8;transform:translate(-50%,-50%);white-space:nowrap}
+.sf-ev{position:absolute;font-size:.56em;color:#c9d0d6;transform:translate(-50%,-50%);white-space:nowrap}
+.sfl .sf-ev{color:#6b7580}
 .sf-t{min-width:0}
 .sf-name{font-size:1.75em;font-weight:700;line-height:1.05;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
 .sf-tag{font-size:.42em;font-weight:600;padding:.25em .7em;border-radius:1em;background:rgba(94,200,229,.9);color:#10252d}
@@ -34,7 +36,7 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-keep.sf-on{background:color-mix(in srgb,var(--blue) 28%,transparent);border-color:var(--blue);color:var(--fg)}
 .sf-dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:.35em 1.1em;margin:0;font-size:.9em}
 .sf-dl dt{color:var(--sub);white-space:nowrap}.sf-dl dd{margin:0;font-weight:600;white-space:nowrap}
-@container (max-aspect-ratio:1/1) or (max-width:520px){.sf-cin{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:center;font-size:clamp(11px,min(4.4cqw,3.5cqh),26px)}.sf-ring{width:min(46cqw,30cqh);margin:1.5em}.sf-keep{margin-top:.5em}.sf-name{justify-content:center}.sf-dl{justify-content:center;text-align:left}}
+@container (max-aspect-ratio:1/1) or (max-width:520px){.sf-cin{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:center;font-size:clamp(11px,min(4.4cqw,3.5cqh),26px)}.sf-ring{--rs:min(52cqw,33cqh)}.sf-keep{margin-top:.5em}.sf-name{justify-content:center}.sf-dl{justify-content:center;text-align:left}}
 .sf-alert{background:color-mix(in srgb,var(--bad) 22%,transparent);border:1px solid var(--bad);border-radius:10px;padding:.45em .8em;font-weight:600}/* flap bar */
 .sf-flap{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;background:var(--box);border:1px solid var(--line);border-radius:12px;padding:.55em .8em}
 .sf-flap>b{font-size:1.02em;white-space:nowrap}
@@ -83,7 +85,18 @@ function petCard(p) {
   });
   if (pos < cur) parts.push('var(--in) ' + deg(pos) + 'deg ' + nowDeg + 'deg');
   parts.push('var(--track) ' + nowDeg + 'deg 360deg');
-  const ticks = [0, 6, 12, 18].map(h => { const a = h / 24 * 2 * Math.PI; return '<span class="sf-tick" style="left:' + (50 + Math.sin(a) * 62).toFixed(1) + '%;top:' + (50 - Math.cos(a) * 60).toFixed(1) + '%">' + h + ':00</span>'; }).join('');
+  // hour numbers inside the dial (between photo and ring), times of the changes (out / in) outside in light grey
+  const at = (t, r) => { const a = (t - start) / 86400 * 2 * Math.PI; return 'left:' + (50 + Math.sin(a) * r).toFixed(1) + '%;top:' + (50 - Math.cos(a) * r).toFixed(1) + '%'; };
+  let ticks = [0, 6, 12, 18].map(h => '<span class="sf-tick" style="' + at(start + h * 3600, 26) + '">' + h + '</span>').join('');
+  const changes = [];
+  segs.forEach(([a, b], i) => { changes.push(a); if (!(i === segs.length - 1 && !inside && b >= cur - 60)) changes.push(b); });
+  let lastT = -1e9, lastR = 61;
+  changes.sort((x, y) => x - y).forEach(t => {
+    if (t - lastT < 900 || t <= start + 120) return; // min. 15 min apart, none at 0:00 (continued from yesterday)
+    const r = t - lastT < 3600 && lastR === 61 ? 72 : 61; // close times alternate between two radii
+    lastT = t; lastR = r;
+    ticks += '<span class="sf-ev" style="' + at(t, r) + '">' + hm(t) + '</span>';
+  });
   const photo = P[p.id] ? 'background-image:url(' + P[p.id] + ')' : '';
   // keep inside (indoor pet at the Microchip Cat Flap): one button per pet, tap toggles
   const flap = (D.flaps || []).find(f => f.petModes && f.petModes[p.id] !== undefined);
