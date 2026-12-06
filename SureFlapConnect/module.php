@@ -39,6 +39,10 @@ class SureFlapConnect extends IPSModule
     private const MAX_BACKOFF = 900;
     private const FAST_POLL = 5;
     private const FAST_POLL_DURATION = 40;
+    private const PENDING_HOLD = 60;
+
+    /** commands sent in the last 60 s that the cloud does not report yet (ident => value, until, since) */
+    private array $pending = [];
 
     public function Create(): void
     {
@@ -69,6 +73,7 @@ class SureFlapConnect extends IPSModule
         // pet photos: own upload (media Photo_<pet>) > photo of the Sure Petcare app (media CloudPhoto_<pet>) > bundled placeholders
         $this->RegisterAttributeString('CloudPhotos', '{}');
         $this->RegisterAttributeInteger('PhotoVersion', 0);
+        $this->RegisterAttributeString('Pending', '{}');
 
         $this->RegisterTimer('Update', 0, 'SUREFLAP_Update($_IPS[\'TARGET\']);');
 
@@ -215,8 +220,18 @@ class SureFlapConnect extends IPSModule
         foreach ($data['pets'] ?? [] as $pet) {
             $pets[(int) $pet['id']] = $pet;
         }
+        $this->pending = json_decode($this->ReadAttributeString('Pending'), true) ?: [];
+        $loaded = $this->pending;
         $devices = $this->ProcessDevices($data['devices'] ?? [], $pets);
         $petState = $this->ProcessPets($pets);
+        // remove only the confirmed/expired entries (a command may have added one meanwhile)
+        $current = json_decode($this->ReadAttributeString('Pending'), true) ?: [];
+        foreach (array_diff_key($loaded, $this->pending) as $ident => $entry) {
+            if (($current[$ident]['since'] ?? null) === $entry['since']) {
+                unset($current[$ident]);
+            }
+        }
+        $this->WriteAttributeString('Pending', (string) json_encode($current));
 
         $state = ['household' => $household, 'devices' => $devices, 'pets' => $petState, 'time' => time()];
         $this->WriteAttributeString('State', (string) json_encode($state, JSON_UNESCAPED_UNICODE));
@@ -438,7 +453,7 @@ class SureFlapConnect extends IPSModule
 
             if ($product === self::PRODUCT_HUB) {
                 $api = (int) ($control['led_mode'] ?? $status['led_mode'] ?? 0);
-                $led = (int) (array_search($api, self::LED_API, true) ?: 0);
+                $led = $this->Held('Hub_' . $id, (int) (array_search($api, self::LED_API, true) ?: 0));
                 $this->MaintainVariable('Hub_' . $id, $name . ' LED', VARIABLETYPE_INTEGER, 'SUREFLAP.LED', $position, true);
                 $this->EnableAction('Hub_' . $id);
                 $this->SetValueIfChanged('Hub_' . $id, $led);
@@ -463,6 +478,7 @@ class SureFlapConnect extends IPSModule
 
             if ($product === self::PRODUCT_PET_DOOR || $product === self::PRODUCT_CAT_FLAP || $product === 32) {
                 $lock = (int) ($control['locking'] ?? $status['locking']['mode'] ?? 0);
+                $lock = $this->Held('Flap_' . $id, $lock > 3 ? 0 : $lock);
                 if ($lock > 3) {
                     $lock = 0;
                 }
@@ -478,7 +494,7 @@ class SureFlapConnect extends IPSModule
                 }
                 $entry['curfewRaw'] = array_values($curfew);
                 $first = $curfew[0] ?? null;
-                $enabled = $first !== null && (bool) ($first['enabled'] ?? false);
+                $enabled = $this->Held('Curfew_' . $id, $first !== null && (bool) ($first['enabled'] ?? false));
                 $lockTime = $first !== null ? $this->UtcToLocal((string) $first['lock_time']) : $this->CurfewTime('CurfewLock_' . $id, '22:00');
                 $unlockTime = $first !== null ? $this->UtcToLocal((string) $first['unlock_time']) : $this->CurfewTime('CurfewUnlock_' . $id, '06:00');
                 $active = false;
@@ -509,7 +525,7 @@ class SureFlapConnect extends IPSModule
                         if ($petId === 0) {
                             continue;
                         }
-                        $mode = (int) ($tag['profile'] ?? 2) === 3 ? 3 : 2;
+                        $mode = $this->Held('PetMode_' . $id . '_' . $petId, (int) ($tag['profile'] ?? 2) === 3 ? 3 : 2);
                         $ident = 'PetMode_' . $id . '_' . $petId;
                         $this->MaintainVariable($ident, $pets[$petId]['name'] . ' ' . $this->Translate('at') . ' ' . $name, VARIABLETYPE_INTEGER, 'SUREFLAP.PetMode', $position + 10 + $p++, true);
                         $this->EnableAction($ident);
@@ -532,6 +548,12 @@ class SureFlapConnect extends IPSModule
             $name = (string) $pet['name'];
             $where = (int) ($pet['position']['where'] ?? 0);
             $since = isset($pet['position']['since']) ? (int) strtotime((string) $pet['position']['since']) : 0;
+            $held = $this->pending['PetLocation_' . $id] ?? null;
+            $heldWhere = $this->Held('PetLocation_' . $id, $where);
+            if ($heldWhere !== $where && $held !== null) {
+                $where = $heldWhere;
+                $since = (int) $held['since'];
+            }
             $this->MaintainVariable('PetLocation_' . $id, $name, VARIABLETYPE_INTEGER, 'SUREFLAP.Location', $position, true);
             $this->EnableAction('PetLocation_' . $id);
             if ($where === 1 || $where === 2) {
@@ -856,8 +878,16 @@ class SureFlapConnect extends IPSModule
 
     private function Command(string $method, string $path, array $body, string $ident, $value): bool
     {
+        // show the new state at once (tile + variable), the cloud confirms it within seconds
+        $previous = $this->PatchState($ident, $value);
+        $this->SetValueIfChanged($ident, $value);
+        $this->UpdateTile();
         $result = $this->Api($method, $path, $body);
         if ($result['code'] < 200 || $result['code'] >= 300) {
+            $this->PatchState($ident, $previous);
+            if ($previous !== null) {
+                $this->SetValueIfChanged($ident, $previous);
+            }
             $text = $this->Translate('Command failed') . ' (' . $ident . '): ' . $this->ErrorText($result);
             $this->LogMessage($text, KL_ERROR);
             $this->WriteAttributeString('LastError', $text);
@@ -865,12 +895,71 @@ class SureFlapConnect extends IPSModule
             echo $text;
             return false;
         }
-        $this->SetValueIfChanged($ident, $value);
+        // keep the new value for up to 60 s until the cloud reports it (no jumping back)
+        $pending = json_decode($this->ReadAttributeString('Pending'), true) ?: [];
+        $pending[$ident] = ['value' => $value, 'until' => time() + self::PENDING_HOLD, 'since' => time()];
+        $this->WriteAttributeString('Pending', (string) json_encode($pending));
         // read back quickly: async commands arrive at the device within seconds
         $this->WriteAttributeInteger('FastUntil', time() + self::FAST_POLL_DURATION);
         $this->SetTimerInterval('Update', self::FAST_POLL * 1000);
         $this->UpdateTile();
         return true;
+    }
+
+    /** Changes the cached state for one ident (tile), returns the previous value (null if unknown). */
+    private function PatchState(string $ident, $value)
+    {
+        if ($value === null) {
+            return null;
+        }
+        $state = json_decode($this->ReadAttributeString('State'), true) ?: [];
+        $parts = explode('_', $ident);
+        $id = (int) ($parts[1] ?? 0);
+        $previous = null;
+        if ($parts[0] === 'PetLocation') {
+            foreach ($state['pets'] ?? [] as $i => $pet) {
+                if ((int) $pet['id'] === $id) {
+                    $previous = (int) $pet['where'];
+                    $state['pets'][$i]['where'] = (int) $value;
+                    if ($previous !== (int) $value) {
+                        $state['pets'][$i]['since'] = time();
+                    }
+                }
+            }
+        } else {
+            $field = ['Flap' => 'lock', 'Hub' => 'led'][$parts[0]] ?? null;
+            foreach ($state['devices'] ?? [] as $i => $device) {
+                if ((int) $device['id'] !== $id) {
+                    continue;
+                }
+                if ($field !== null) {
+                    $previous = $device[$field] ?? null;
+                    $state['devices'][$i][$field] = (int) $value;
+                } elseif ($parts[0] === 'PetMode') {
+                    $previous = $device['petModes'][$parts[2] ?? ''] ?? null;
+                    $state['devices'][$i]['petModes'][$parts[2] ?? ''] = (int) $value;
+                } elseif ($parts[0] === 'Curfew' && isset($device['curfew'])) {
+                    $previous = (bool) $device['curfew']['enabled'];
+                    $state['devices'][$i]['curfew']['enabled'] = (bool) $value;
+                }
+            }
+        }
+        $this->WriteAttributeString('State', (string) json_encode($state, JSON_UNESCAPED_UNICODE));
+        return $previous;
+    }
+
+    /** Cloud value, or the value of a command sent in the last 60 s that the cloud does not report yet. */
+    private function Held(string $ident, $cloud)
+    {
+        if (!isset($this->pending[$ident])) {
+            return $cloud;
+        }
+        $entry = $this->pending[$ident];
+        if ($entry['until'] < time() || $entry['value'] == $cloud) {
+            unset($this->pending[$ident]);
+            return $cloud;
+        }
+        return is_bool($cloud) ? (bool) $entry['value'] : (int) $entry['value'];
     }
 
     private function Api(string $method, string $path, ?array $body = null): array

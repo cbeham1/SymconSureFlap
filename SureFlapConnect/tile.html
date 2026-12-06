@@ -50,6 +50,7 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-seg button.sf-on{background:color-mix(in srgb,var(--c) 30%,transparent);border-color:var(--c);font-weight:600}
 .sf-bat{display:flex;align-items:center;gap:.5em;font-size:.85em;margin-left:auto;white-space:nowrap}
 .sf-bat i{display:block;width:6em;height:.5em;border-radius:.25em;background:var(--track);overflow:hidden}.sf-bat i b{display:block;height:100%;background:var(--c)}
+.sf-batic{width:2.1em;height:1.05em;vertical-align:-.15em;color:var(--fg)}
 .sf-ft{font-size:.75em;color:var(--sub);text-align:right}
 @container (max-width:520px){.sf-bat{margin-left:0}.sf-flap{gap:.5em}}
 </style>
@@ -111,7 +112,11 @@ function flapBar(f) {
   const r = [];
   if (f.battery !== undefined) {
     const c = f.battery <= 15 ? 'var(--bad)' : (f.battery <= 30 ? 'var(--out)' : 'var(--in)');
-    r.push(esc(T('Battery')) + ' ' + f.battery + ' %<i style="--c:' + c + '"><b style="width:' + f.battery + '%"></b></i>');
+    // battery symbol: body with fill level + pole
+    const w = Math.max(2, Math.round(f.battery / 100 * 20));
+    r.push('<svg class="sf-batic" viewBox="0 0 28 14" title="' + esc(T('Battery')) + '"><rect x="1" y="1" width="23" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+      + '<rect x="25" y="4.5" width="2.2" height="5" rx="1" fill="currentColor"/><rect x="2.8" y="2.8" width="' + w + '" height="8.4" rx="1.2" fill="' + c + '"/></svg>'
+      + '<span title="' + esc(f.voltage) + ' V">' + f.battery + ' %</span>');
   }
   if (f.curfew) {
     r.push(esc(T('Curfew')) + ' ' + (f.curfew.enabled ? esc(f.curfew.lock + '–' + f.curfew.unlock) + (f.curfew.active ? ' (' + esc(T('active')) + ')' : '') : esc(T('off'))));
@@ -140,10 +145,20 @@ function render() {
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.lock !== undefined) { act('Flap_' + b.dataset.flap, Number(b.dataset.lock)); return; }
+  // show the change at once; the module confirms it with the next message
+  if (b.dataset.lock !== undefined) {
+    const f = (D.flaps || []).find(x => String(x.id) === b.dataset.flap);
+    if (f) { f.lock = Number(b.dataset.lock); render(); }
+    act('Flap_' + b.dataset.flap, Number(b.dataset.lock));
+    return;
+  }
   if (b.dataset.pet) {
     // two steps against accidental taps: "Sure?" for 4 s, then correct the location
-    if (b.classList.contains('sf-ask')) { act('PetLocation_' + b.dataset.pet, Number(b.dataset.where)); }
+    if (b.classList.contains('sf-ask')) {
+      const p = (D.pets || []).find(x => String(x.id) === b.dataset.pet);
+      if (p) { p.where = Number(b.dataset.where); p.since = now(); render(); }
+      act('PetLocation_' + b.dataset.pet, Number(b.dataset.where));
+    }
     else { const text = b.textContent; b.classList.add('sf-ask'); b.textContent = T('Sure?'); setTimeout(() => { b.classList.remove('sf-ask'); b.textContent = text; }, 4000); }
   }
 });
