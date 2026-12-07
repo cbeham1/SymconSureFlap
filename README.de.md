@@ -20,6 +20,9 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
 * **Tierfotos**: eigenes Foto je Tier (Formular → „Fotos der Tiere“, beliebig viele Tiere), sonst das Foto aus der Sure-Petcare-App, sonst ein Platzhalter
 * Robuster Cloud-Zugriff: Token-Erneuerung bei HTTP 401, Wartezeit bei Fehlern (max. 15 min), schnelles Nachlesen nach Befehlen,
   Instanzstatus für fehlende Zugangsdaten / Anmeldefehler / keine Verbindung
+* **Sondersperrzeiten** (z. B. Silvesterfeuerwerk): jedes Jahr im angegebenen Zeitraum lässt die Klappe nur noch herein (oder ist verriegelt);
+  Vorwarnung, wenn ein Tier draußen ist, Meldung wenn es heim ist, danach wieder der vorherige Sperrmodus. Formular → „Sondersperrzeiten“,
+  Vorgabe „Silvester 31.12. 18:00 – 01.01. 01:00, nur rein“ (muss aktiviert werden). Optional Benachrichtigungsskript (`$_IPS['EVENT']` warning/start/home/end, `$_IPS['TEXT']`).
 * Übernimmt die Variablen des alten Moduls *SurePetcare* (Objekt-IDs, Links und Archiv bleiben)
 
 Getestet mit Mikrochip-Katzenklappe Connect (Produkt 6) + Hub. Haustierklappe, Futterautomat und Felaqua: Batterie, Online-Status und

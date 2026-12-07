@@ -40,6 +40,8 @@ class SureFlapConnect extends IPSModule
     private const FAST_POLL = 5;
     private const FAST_POLL_DURATION = 40;
     private const PENDING_HOLD = 60;
+    // special lock periods (e.g. New Year's Eve fireworks): default entry, off until the user activates it
+    private const SPECIAL_DEFAULT = '[{"Active":false,"Name":"Silvester","Start":"31.12. 18:00","End":"01.01. 01:00","Mode":1}]';
 
     /** commands sent in the last 60 s that the cloud does not report yet (ident => value, until, since) */
     private array $pending = [];
@@ -58,6 +60,9 @@ class SureFlapConnect extends IPSModule
         $this->RegisterPropertyInteger('TileTheme', 0);
         $this->RegisterPropertyInteger('LegacyInstance', 0);
         $this->RegisterPropertyBoolean('ShowStatusTile', true);
+        $this->RegisterPropertyString('SpecialLocks', self::SPECIAL_DEFAULT);
+        $this->RegisterPropertyInteger('SpecialWarning', 60);
+        $this->RegisterPropertyInteger('NotifyScript', 0);
 
         $this->RegisterAttributeString('Token', '');
         $this->RegisterAttributeString('ClientId', '');
@@ -74,6 +79,8 @@ class SureFlapConnect extends IPSModule
         $this->RegisterAttributeString('CloudPhotos', '{}');
         $this->RegisterAttributeInteger('PhotoVersion', 0);
         $this->RegisterAttributeString('Pending', '{}');
+        // running special lock period: key, name, from, to, mode, previous lock modes, flaps done, pets outside at the start
+        $this->RegisterAttributeString('SpecialLock', '{}');
 
         $this->RegisterTimer('Update', 0, 'SUREFLAP_Update($_IPS[\'TARGET\']);');
 
@@ -89,6 +96,8 @@ class SureFlapConnect extends IPSModule
         $this->RegisterProfiles();
         $this->RegisterVariableInteger('LastUpdate', $this->Translate('Last update'), '~UnixTimestamp', 900);
         $this->MaintainVariable('StatusTile', $this->Translate('Status tile'), VARIABLETYPE_STRING, '~HTMLBox', 1, $this->ReadPropertyBoolean('ShowStatusTile'));
+        $special = $this->SpecialConfigured() || $this->ReadAttributeString('SpecialLock') !== '{}';
+        $this->MaintainVariable('SpecialLock', $this->Translate('Special lock period active'), VARIABLETYPE_BOOLEAN, 'SUREFLAP.Active', 8, $special);
 
         if ($this->ReadAttributeString('ClientId') === '') {
             $this->WriteAttributeString('ClientId', (string) random_int(1000000000, 1999999999));
@@ -129,6 +138,10 @@ class SureFlapConnect extends IPSModule
             $lines[] = $p['name'] . ' (' . $this->Translate('Pet') . ', ID ' . $p['id'] . ')';
         }
         $form['actions'][] = ['type' => 'Label', 'caption' => $this->Translate('Found') . ': ' . ($lines === [] ? '–' : implode(' · ', $lines))];
+        $windows = $this->SpecialWindows(time());
+        $form['actions'][] = ['type' => 'Label', 'caption' => $this->Translate('Next special lock period') . ': ' . ($windows === [] ? '–'
+            : $windows[0]['name'] . ' ' . date('d.m.Y H:i', $windows[0]['from']) . ' – ' . date('d.m.Y H:i', $windows[0]['to'])
+            . ' (' . $this->Translate(self::LOCK_MODES[$windows[0]['mode']]) . ')')];
         $error = $this->ReadAttributeString('LastError');
         if ($error !== '') {
             $form['actions'][] = ['type' => 'Label', 'caption' => $this->Translate('Last error') . ': ' . $error];
@@ -239,6 +252,7 @@ class SureFlapConnect extends IPSModule
         if ($this->StatisticsDue($petState)) {
             $this->UpdateStatistics($household, $petState);
         }
+        $this->CheckSpecialLocks($devices, $petState);
 
         if ($this->ReadAttributeInteger('Failures') > 0 || $this->GetStatus() !== IS_ACTIVE) {
             $this->LogMessage($this->Translate('Connection to the Sure Petcare cloud restored'), KL_NOTIFY);
@@ -880,6 +894,175 @@ class SureFlapConnect extends IPSModule
         return false;
     }
 
+    // ---------------------------------------------------------------- special lock periods (e.g. New Year's Eve fireworks)
+
+    private function SpecialConfigured(): bool
+    {
+        $list = json_decode($this->ReadPropertyString('SpecialLocks'), true);
+        foreach (is_array($list) ? $list : [] as $row) {
+            if ((bool) ($row['Active'] ?? false)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** "DD.MM. HH:MM" -> [day, month, hour, minute] or null */
+    private function ParseDayTime(string $text): ?array
+    {
+        if (!preg_match('/^\s*(\d{1,2})\.(\d{1,2})\.?\s+(\d{1,2})[:.](\d{2})\s*$/', $text, $m)) {
+            return null;
+        }
+        [$day, $month, $hour, $minute] = [(int) $m[1], (int) $m[2], (int) $m[3], (int) $m[4]];
+        if (!checkdate($month, $day, 2024) || $hour > 23 || $minute > 59) {
+            return null;
+        }
+        return [$day, $month, $hour, $minute];
+    }
+
+    /**
+     * Current and next window of every active period (yearly, the end may be in the next year), sorted by start.
+     * Each: key, name, from, to, mode (1 only in, 3 locked).
+     */
+    private function SpecialWindows(int $now): array
+    {
+        $list = json_decode($this->ReadPropertyString('SpecialLocks'), true);
+        $result = [];
+        foreach (is_array($list) ? $list : [] as $index => $row) {
+            $start = $this->ParseDayTime((string) ($row['Start'] ?? ''));
+            $end = $this->ParseDayTime((string) ($row['End'] ?? ''));
+            if (!(bool) ($row['Active'] ?? false) || $start === null || $end === null) {
+                continue;
+            }
+            $mode = (int) ($row['Mode'] ?? 1) === 3 ? 3 : 1;
+            $name = trim((string) ($row['Name'] ?? '')) !== '' ? trim((string) $row['Name']) : $this->Translate('Special lock period');
+            $year = (int) date('Y', $now);
+            for ($y = $year - 1; $y <= $year + 1; $y++) {
+                $from = (int) mktime($start[2], $start[3], 0, $start[1], $start[0], $y);
+                $to = (int) mktime($end[2], $end[3], 0, $end[1], $end[0], $y);
+                if ($to <= $from) {
+                    $to = (int) mktime($end[2], $end[3], 0, $end[1], $end[0], $y + 1);
+                }
+                if ($to > $now) {
+                    $result[] = ['key' => $index . '@' . date('Y-m-d H:i', $from), 'name' => $name, 'from' => $from, 'to' => $to, 'mode' => $mode];
+                    break;
+                }
+            }
+        }
+        usort($result, fn ($a, $b) => $a['from'] <=> $b['from']);
+        return $result;
+    }
+
+    /**
+     * Called after every update: warns before a period if a pet is outside, sets the flaps to "only in" (or locked)
+     * when it starts, reports pets that come home, and restores the previous lock mode when it ends.
+     * A lock mode changed by hand during the period is respected (not set again, not restored).
+     */
+    private function CheckSpecialLocks(array $devices, array $pets): void
+    {
+        $now = time();
+        $lock = json_decode($this->ReadAttributeString('SpecialLock'), true) ?: [];
+        $saved = $lock;
+        $current = null;
+        $next = null;
+        foreach ($this->SpecialWindows($now) as $window) {
+            if ($window['from'] <= $now) {
+                $current = $current ?? $window;
+            } elseif ($next === null) {
+                $next = $window;
+            }
+        }
+        $flaps = [];
+        foreach ($devices as $device) {
+            if (isset($device['lock'])) {
+                $flaps[(int) $device['id']] = (int) $device['lock'];
+            }
+        }
+        $outside = array_values(array_filter($pets, fn ($p) => (int) $p['where'] === 2));
+        $names = implode(', ', array_column($outside, 'name'));
+
+        // warning before the start (only if a pet is outside)
+        $warning = $this->ReadPropertyInteger('SpecialWarning');
+        if ($next !== null && $warning > 0 && $next['from'] - $now <= $warning * 60 && ($lock['warned'] ?? '') !== $next['key']) {
+            $lock['warned'] = $next['key'];
+            if ($outside !== []) {
+                $this->Notify('warning', sprintf($this->Translate('%s still outside – from %s (%s) the cat flap only lets pets in'), $names, date('H:i', $next['from']), $next['name']), $next, $outside);
+            }
+        }
+
+        // start
+        if ($current !== null && ($lock['key'] ?? '') !== $current['key']) {
+            $previous = ($lock['key'] ?? '') !== '' ? ($lock['previous'] ?? []) : [];
+            foreach ($flaps as $id => $mode) {
+                $previous[$id] = $previous[$id] ?? $mode;
+            }
+            $lock = ['key' => $current['key'], 'name' => $current['name'], 'from' => $current['from'], 'to' => $current['to'], 'mode' => $current['mode'],
+                'previous' => $previous, 'done' => [], 'outside' => array_map(fn ($p) => (int) $p['id'], $outside), 'warned' => $lock['warned'] ?? ''];
+            $text = sprintf($this->Translate('%s until %s: cat flap %s'), $current['name'], date('d.m. H:i', $current['to']), strtolower($this->Translate($current['mode'] === 3 ? 'Locked' : 'Only in')));
+            $this->Notify('start', $text . ($outside !== [] ? ' – ' . sprintf($this->Translate('%s still outside'), $names) : ''), $current, $outside);
+        }
+
+        if ($current !== null) {
+            foreach ($flaps as $id => $mode) {
+                if (in_array($id, $lock['done'], true)) {
+                    continue;
+                }
+                // "only in" is already given by "locked"
+                if ($mode === $current['mode'] || ($current['mode'] === 1 && $mode === 3) || $this->SetLockMode($id, $current['mode'])) {
+                    $lock['done'][] = $id;
+                }
+            }
+            foreach ($pets as $pet) {
+                $index = array_search((int) $pet['id'], $lock['outside'], true);
+                if ($index !== false && (int) $pet['where'] === 1) {
+                    unset($lock['outside'][$index]);
+                    $lock['outside'] = array_values($lock['outside']);
+                    $this->Notify('home', sprintf($this->Translate('%s is inside now (%s)'), $pet['name'], $current['name']), $current, [$pet]);
+                }
+            }
+        } elseif (($lock['key'] ?? '') !== '') {
+            // end: restore the previous lock mode where the flap is still in the special mode
+            $restored = true;
+            foreach ($lock['previous'] as $id => $mode) {
+                $id = (int) $id;
+                if (!isset($flaps[$id]) || !in_array($id, $lock['done'], true) || $flaps[$id] !== (int) $lock['mode'] || $flaps[$id] === (int) $mode) {
+                    continue;
+                }
+                if (!$this->SetLockMode($id, (int) $mode)) {
+                    $restored = false;
+                }
+            }
+            if ($restored) {
+                $window = ['key' => $lock['key'], 'name' => $lock['name'], 'from' => $lock['from'], 'to' => $lock['to'], 'mode' => $lock['mode']];
+                $this->Notify('end', sprintf($this->Translate('%s ended: cat flap back to the previous lock mode'), $lock['name']), $window, $outside);
+                $lock = ['warned' => $lock['warned'] ?? ''];
+            }
+        }
+
+        if ($lock !== $saved) {
+            $this->WriteAttributeString('SpecialLock', (string) json_encode($lock, JSON_UNESCAPED_UNICODE));
+        }
+        $active = $current !== null;
+        if (($active || $this->SpecialConfigured()) && !@$this->GetIDForIdent('SpecialLock')) {
+            $this->MaintainVariable('SpecialLock', $this->Translate('Special lock period active'), VARIABLETYPE_BOOLEAN, 'SUREFLAP.Active', 8, true);
+        }
+        $this->SetValueIfChanged('SpecialLock', $active);
+    }
+
+    /**
+     * Message to the log and to the notification script of the user (optional).
+     * Parameters of the script: EVENT (warning, start, home, end), TEXT, NAME (period), FROM, TO (timestamps), PETS (names), INSTANCE.
+     */
+    private function Notify(string $event, string $text, array $window, array $pets): void
+    {
+        $this->LogMessage($text, KL_NOTIFY);
+        $script = $this->ReadPropertyInteger('NotifyScript');
+        if ($script > 0 && IPS_ScriptExists($script)) {
+            $names = implode(', ', array_column($pets, 'name'));
+            IPS_RunScriptEx($script, ['EVENT' => $event, 'TEXT' => $text, 'NAME' => $window['name'], 'FROM' => $window['from'], 'TO' => $window['to'], 'PETS' => $names, 'INSTANCE' => $this->InstanceID]);
+        }
+    }
+
     // ---------------------------------------------------------------- cloud
 
     private function Command(string $method, string $path, array $body, string $ident, $value): bool
@@ -1256,6 +1439,10 @@ class SureFlapConnect extends IPSModule
             if (!empty($flap['curfew']['active'])) {
                 $sub[] = $this->Translate('Curfew') . ' ' . $this->Translate('active');
             }
+            $special = $this->SpecialRunning();
+            if ($special !== null) {
+                $sub[] = $special['name'] . ' ' . $this->Translate('until') . ' ' . date('H:i', (int) $special['to']);
+            }
             if (isset($flap['battery'])) {
                 $sub[] = $this->Translate('Battery') . ' ' . $flap['battery'] . ' %';
             }
@@ -1323,6 +1510,13 @@ class SureFlapConnect extends IPSModule
             . ($theme === 0 ? $this->ThemeScript('sfs-pw') : '');
     }
 
+    /** Running special lock period (name, to) or null */
+    private function SpecialRunning(): ?array
+    {
+        $lock = json_decode($this->ReadAttributeString('SpecialLock'), true) ?: [];
+        return ($lock['key'] ?? '') !== '' && (int) ($lock['to'] ?? 0) > time() ? ['name' => (string) $lock['name'], 'to' => (int) $lock['to']] : null;
+    }
+
     private function Minutes(int $minutes): string
     {
         return $minutes >= 60 ? intdiv($minutes, 60) . ' h ' . sprintf('%02d', $minutes % 60) : $minutes . ' min';
@@ -1363,13 +1557,13 @@ class SureFlapConnect extends IPSModule
         foreach (['Inside', 'Outside', 'since', 'Outings today', 'Outside today', 'Ø 7 days', 'Open', 'Only in', 'Only out', 'Locked',
             'Battery', 'Online', 'Offline', 'Curfew', 'active', 'off', 'Updated', 'Hub LED', 'Off', 'Dimmed', 'Bright', 'min', 'h',
             'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest outing today', 'Keep inside', 'Let out again', 'First out', 'Last in',
-            'looked through', 'Unknown animal', 'today'] as $text) {
+            'looked through', 'Unknown animal', 'today', 'until'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
         return ['pets' => $pets, 'flaps' => $flaps, 'hub' => $hub, 'last' => (int) ($state['time'] ?? 0), 'status' => $this->GetStatus(),
             'error'    => $this->GetStatus() === IS_ACTIVE ? '' : $this->ReadAttributeString('LastError'), 'now' => time(),
             'theme'    => $this->ReadPropertyInteger('TileTheme'), 't' => $translations,
             'photos'   => $withPhotos ? $this->PetPhotos($state['pets'] ?? []) : null,
-            'unknown'  => $statistics['unknown'] ?? ['today' => 0, 'last' => 0]];
+            'unknown'  => $statistics['unknown'] ?? ['today' => 0, 'last' => 0], 'special' => $this->SpecialRunning()];
     }
 }

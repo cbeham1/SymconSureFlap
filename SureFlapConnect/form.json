@@ -87,6 +87,97 @@
         },
         {
             "type": "ExpansionPanel",
+            "caption": "Special lock periods (e.g. New Year's Eve fireworks)",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept."
+                },
+                {
+                    "type": "List",
+                    "name": "SpecialLocks",
+                    "caption": "Periods",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Active",
+                            "name": "Active",
+                            "width": "80px",
+                            "add": true,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
+                        },
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Start (DD.MM. HH:MM)",
+                            "name": "Start",
+                            "width": "200px",
+                            "add": "31.12. 18:00",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "End (DD.MM. HH:MM)",
+                            "name": "End",
+                            "width": "200px",
+                            "add": "01.01. 01:00",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Lock mode",
+                            "name": "Mode",
+                            "width": "160px",
+                            "add": 1,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "Only in",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Locked",
+                                        "value": 3
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "SpecialWarning",
+                    "caption": "Warn before the start if a pet is outside",
+                    "suffix": "min",
+                    "minimum": 0
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "NotifyScript",
+                    "caption": "Notification script"
+                },
+                {
+                    "type": "Label",
+                    "caption": "The script receives $_IPS['EVENT'] (warning, start, home, end), $_IPS['TEXT'], $_IPS['NAME'], $_IPS['FROM'], $_IPS['TO'], $_IPS['PETS'] and $_IPS['INSTANCE']."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Take over the old module SurePetcare",
             "items": [
                 {

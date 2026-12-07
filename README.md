@@ -23,6 +23,8 @@ via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** 
 * **Pet photos**: own photo per pet (form → "Photos of the pets", any number of pets), otherwise the photo of the Sure Petcare app, otherwise a placeholder
 * Robust cloud access: token renewal on HTTP 401, back-off on errors (max. 15 min), fast read-back after commands,
   instance status for missing credentials / failed login / no connection
+* **Special lock periods** (e.g. New Year's Eve fireworks): every year in the given period the flap only lets pets in (or is locked);
+  warning before the start if a pet is outside, message when it is home, previous lock mode restored at the end (see below)
 * Takes over the variables of the old module *SurePetcare* (object IDs, links and archive stay)
 
 Tested with: Microchip Cat Flap Connect (product 6) + Hub. Pet Door Connect, Feeder and Felaqua: battery, online state and lock mode
@@ -37,6 +39,19 @@ are read the same way, but untested.
 | Statistics interval | 300 s | outings per pet (one request per pet); also immediately after a pet passed the flap |
 | Battery full / empty | 6.1 V / 5.1 V | linear in between |
 | API host | app-api.production.surehub.io | |
+| Special lock periods | "Silvester" 31.12. 18:00 – 01.01. 01:00, only in, **inactive** | list: active, name, start and end "DD.MM. HH:MM" (yearly, the end may be in the next year), lock mode only in / locked |
+| Warn before the start | 60 min | message if a pet is outside, 0 = off |
+| Notification script | – | own script for the messages (see below) |
+
+### Special lock periods (e.g. New Year's Eve fireworks)
+
+* At the start every flap is set to the lock mode of the period (only in: pets that are still outside can come home, but nobody goes out).
+  A flap that is already locked stays locked.
+* Checked at every update: after a restart or a cloud outage at the start time the flap is set as soon as possible; a failed command is repeated.
+* A lock mode changed by hand during the period is kept and not restored at the end.
+* At the end the previous lock mode is restored. Variable `SpecialLock` = period running; tile and status tile show "🎆 <name> until <time>".
+* Messages go to the log and – if selected – to the notification script with `$_IPS['EVENT']` = `warning` (before the start, pet outside),
+  `start`, `home` (a pet that was outside at the start is inside now), `end`, and `$_IPS['TEXT']`, `NAME`, `FROM`, `TO`, `PETS`, `INSTANCE`.
 
 ## Variables (idents)
 
@@ -52,6 +67,7 @@ are read the same way, but untested.
 | `PetMode_<device>_<pet>` | int | 2 outdoor pet, 3 indoor pet (action) |
 | `Battery_<device>`, `Voltage_<device>`, `Connection_<device>`, `Signal_<device>` | | battery %, V, online, dBm |
 | `Hub_<device>` | int | LED 0 off, 1 dimmed, 2 bright (action) |
+| `SpecialLock` | bool | special lock period running |
 
 ## PHP functions
 
@@ -75,6 +91,7 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 
 ## Changelog
 
+* 1.8 – special lock periods (e.g. New Year's Eve fireworks): yearly period with lock mode only in / locked, warning if a pet is outside, message when it is home, previous lock mode restored, notification script
 * 1.7 – larger dial, times of the changes (out / in) in light grey around the dial, hour numbers inside
 * 1.6 – new tile design: the day as a 24-hour dial around the pet photo (orange outside, green inside, needle = now), figures beside it, button "Keep inside" per pet; fix: an outing over midnight no longer counts twice (first out 0:00)
 * 1.5 – commands show at once in tile and variable (held 60 s until the cloud confirms, no jumping back), immediate feedback on tap, battery symbol

@@ -137,7 +137,28 @@
             "Last in": "Zuletzt rein",
             "looked through": "durchgeschaut",
             "Unknown animal": "Fremdes Tier",
-            "today": "heute"
+            "today": "heute",
+            "Special lock periods (e.g. New Year's Eve fireworks)": "Sondersperrzeiten (z. B. Silvesterfeuerwerk)",
+            "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept.": "Jedes Jahr im angegebenen Zeitraum lässt die Katzenklappe nur noch herein (oder ist verriegelt). Tiere, die noch draußen sind, können heimkommen. Am Ende wird der vorherige Sperrmodus wiederhergestellt; ein in der Zeit von Hand geänderter Sperrmodus bleibt.",
+            "Periods": "Zeiträume",
+            "Active": "Aktiv",
+            "Name": "Name",
+            "Start (DD.MM. HH:MM)": "Beginn (TT.MM. HH:MM)",
+            "End (DD.MM. HH:MM)": "Ende (TT.MM. HH:MM)",
+            "Lock mode": "Sperrmodus",
+            "Warn before the start if a pet is outside": "Vorwarnung vor Beginn, wenn ein Tier draußen ist",
+            "Notification script": "Benachrichtigungsskript",
+            "The script receives $_IPS['EVENT'] (warning, start, home, end), $_IPS['TEXT'], $_IPS['NAME'], $_IPS['FROM'], $_IPS['TO'], $_IPS['PETS'] and $_IPS['INSTANCE'].": "Das Skript erhält $_IPS['EVENT'] (warning, start, home, end), $_IPS['TEXT'], $_IPS['NAME'], $_IPS['FROM'], $_IPS['TO'], $_IPS['PETS'] und $_IPS['INSTANCE'].",
+            "Special lock period active": "Sondersperre aktiv",
+            "Special lock period": "Sondersperre",
+            "Next special lock period": "Nächste Sondersperre",
+            "%s still outside – from %s (%s) the cat flap only lets pets in": "%s noch draußen – ab %s (%s) lässt die Katzenklappe nur noch herein",
+            "%s until %s: cat flap %s": "%s bis %s: Katzenklappe %s",
+            "%s still outside": "%s noch draußen",
+            "%s is inside now (%s)": "%s ist jetzt drinnen (%s)",
+            "%s ended: cat flap back to the previous lock mode": "%s beendet: Katzenklappe wieder im vorherigen Sperrmodus",
+            "until": "bis",
+            "Only in (pets stay inside)": "Nur rein (Tiere bleiben drinnen)"
         }
     }
 }
