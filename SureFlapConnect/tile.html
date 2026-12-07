@@ -47,6 +47,9 @@ html,body{margin:0!important;height:100%;background:transparent;overflow:hidden}
 .sf-bat{display:flex;align-items:center;gap:.5em;font-size:.85em;margin-left:auto;white-space:nowrap}
 .sf-bat i{display:block;width:6em;height:.5em;border-radius:.25em;background:var(--track);overflow:hidden}.sf-bat i b{display:block;height:100%;background:var(--c)}
 .sf-batic{width:2.1em;height:1.05em;vertical-align:-.15em;color:var(--fg)}
+.sf-sp{font:inherit;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:.45em;font-size:.85em;padding:.35em .5em .35em .8em;border-radius:8px;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);white-space:nowrap}
+.sf-sp small{color:var(--sub)}.sf-sp em{font-style:normal;font-weight:700;font-size:.9em;padding:.15em .6em;border-radius:1em;background:color-mix(in srgb,var(--c) 30%,transparent);border:1px solid var(--c)}
+.sf-sp.sf-off{opacity:.75}
 .sf-ft{font-size:.75em;color:var(--sub);text-align:right}
 @container (max-width:520px){.sf-bat{margin-left:0}.sf-flap{gap:.5em}}
 </style>
@@ -131,13 +134,19 @@ function flapBar(f) {
       + '<rect x="25" y="4.5" width="2.2" height="5" rx="1" fill="currentColor"/><rect x="2.8" y="2.8" width="' + w + '" height="8.4" rx="1.2" fill="' + c + '"/></svg>'
       + '<span title="' + esc(f.voltage) + ' V">' + f.battery + ' %</span>');
   }
-  if (D.special) {
-    r.push('<b>🎆 ' + esc(D.special.name) + ' ' + esc(T('until')) + ' ' + hm(D.special.to) + '</b>');
-  }
   if (f.curfew) {
     r.push(esc(T('Curfew')) + ' ' + (f.curfew.enabled ? esc(f.curfew.lock + '–' + f.curfew.unlock) + (f.curfew.active ? ' (' + esc(T('active')) + ')' : '') : esc(T('off'))));
   }
   return h + '<div class="sf-bat">' + r.join(' · ') + '</div></div>';
+}
+// special lock periods (e.g. New Year's Eve): one pill per period with its state (running / active / inactive)
+function specialBar() {
+  return '<div class="sf-flap sf-spec"><b>🎆 ' + esc(T('Special lock periods')) + '</b><div class="sf-seg">' + D.specials.map(s => {
+    const st = !s.valid ? ['Invalid time', 'var(--bad)'] : (s.running ? ['Running until', 'var(--out)'] : (s.active ? ['Active', 'var(--in)'] : ['Inactive', 'var(--sub)']));
+    return '<button class="sf-sp' + (s.active ? '' : ' sf-off') + '" data-special="' + s.index + '" data-on="' + (s.active ? 0 : 1) + '" style="--c:' + st[1] + '" title="'
+      + esc(T(s.active ? 'Switch off' : 'Switch on')) + '">' + esc(s.name) + ' <small>' + esc(s.start + ' – ' + s.end)
+      + (s.mode === 3 ? ' · ' + esc(T('Locked')) : '') + '</small> <em>' + esc(T(st[0])) + (s.running ? ' ' + hm(s.until) : '') + '</em></button>';
+  }).join('') + '</div></div>';
 }
 
 function render() {
@@ -151,6 +160,7 @@ function render() {
     h += '<div class="sf-alert">⚠ ' + esc(T('Unknown animal')) + ' ' + esc(T('today')) + ': ' + D.unknown.today + '× · ' + hm(D.unknown.last) + '</div>';
   }
   h += (D.flaps || []).map(flapBar).join('');
+  if ((D.specials || []).length) h += specialBar();
   const foot = [];
   if (D.hub) foot.push(T('Hub LED') + ': ' + T(['Off', 'Dimmed', 'Bright'][D.hub.led] || '–') + (D.hub.online ? '' : ' · ' + T('Offline')));
   if (D.last) foot.push(T('Updated') + ' ' + hm(D.last));
@@ -166,6 +176,12 @@ document.addEventListener('click', e => {
     const f = (D.flaps || []).find(x => String(x.id) === b.dataset.flap);
     if (f) { f.lock = Number(b.dataset.lock); render(); }
     act('Flap_' + b.dataset.flap, Number(b.dataset.lock));
+    return;
+  }
+  if (b.dataset.special !== undefined) {
+    const s = (D.specials || []).find(x => String(x.index) === b.dataset.special);
+    if (s) { s.active = b.dataset.on === '1'; if (!s.active) s.running = false; render(); }
+    act('SpecialEnabled_' + b.dataset.special, b.dataset.on === '1');
     return;
   }
   if (b.dataset.pmflap) {

@@ -49,7 +49,10 @@ are read the same way, but untested.
   A flap that is already locked stays locked.
 * Checked at every update: after a restart or a cloud outage at the start time the flap is set as soon as possible; a failed command is repeated.
 * A lock mode changed by hand during the period is kept and not restored at the end.
-* At the end the previous lock mode is restored. Variable `SpecialLock` = period running; tile and status tile show "🎆 <name> until <time>".
+* At the end the previous lock mode is restored. Variable `SpecialLock` = period running; the status tile shows "🎆 <name> until <time>".
+* Switch on/off also in the visualization: switch variable `SpecialEnabled_<n>` per period (n = row, from 0) and the tile, which lists every period
+  as running / active / inactive (tap to switch). Changing "Active" in the form overrides the switch.
+  Switching off a running period ends it at once (previous lock mode restored).
 * Messages go to the log and – if selected – to the notification script with `$_IPS['EVENT']` = `warning` (before the start, pet outside),
   `start`, `home` (a pet that was outside at the start is inside now), `end`, and `$_IPS['TEXT']`, `NAME`, `FROM`, `TO`, `PETS`, `INSTANCE`.
 
@@ -68,6 +71,7 @@ are read the same way, but untested.
 | `Battery_<device>`, `Voltage_<device>`, `Connection_<device>`, `Signal_<device>` | | battery %, V, online, dBm |
 | `Hub_<device>` | int | LED 0 off, 1 dimmed, 2 bright (action) |
 | `SpecialLock` | bool | special lock period running |
+| `SpecialEnabled_<n>` | bool | period n switched on (action) |
 
 ## PHP functions
 
@@ -91,6 +95,7 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 
 ## Changelog
 
+* 1.9 – special lock periods in the tile (running / active / inactive, tap to switch on/off) and as switch variables in the visualization
 * 1.8 – special lock periods (e.g. New Year's Eve fireworks): yearly period with lock mode only in / locked, warning if a pet is outside, message when it is home, previous lock mode restored, notification script
 * 1.7 – larger dial, times of the changes (out / in) in light grey around the dial, hour numbers inside
 * 1.6 – new tile design: the day as a 24-hour dial around the pet photo (orange outside, green inside, needle = now), figures beside it, button "Keep inside" per pet; fix: an outing over midnight no longer counts twice (first out 0:00)

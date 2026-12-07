@@ -139,7 +139,6 @@
             "Unknown animal": "Fremdes Tier",
             "today": "heute",
             "Special lock periods (e.g. New Year's Eve fireworks)": "Sondersperrzeiten (z. B. Silvesterfeuerwerk)",
-            "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept.": "Jedes Jahr im angegebenen Zeitraum lässt die Katzenklappe nur noch herein (oder ist verriegelt). Tiere, die noch draußen sind, können heimkommen. Am Ende wird der vorherige Sperrmodus wiederhergestellt; ein in der Zeit von Hand geänderter Sperrmodus bleibt.",
             "Periods": "Zeiträume",
             "Active": "Aktiv",
             "Name": "Name",
@@ -158,7 +157,14 @@
             "%s is inside now (%s)": "%s ist jetzt drinnen (%s)",
             "%s ended: cat flap back to the previous lock mode": "%s beendet: Katzenklappe wieder im vorherigen Sperrmodus",
             "until": "bis",
-            "Only in (pets stay inside)": "Nur rein (Tiere bleiben drinnen)"
+            "Only in (pets stay inside)": "Nur rein (Tiere bleiben drinnen)",
+            "Inactive": "Inaktiv",
+            "Running until": "Läuft bis",
+            "Invalid time": "Zeit ungültig",
+            "Special lock periods": "Sondersperrzeiten",
+            "Switch on": "Einschalten",
+            "Switch off": "Ausschalten",
+            "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept. Each period can also be switched on and off in the visualization (switch variable and tile).": "Jedes Jahr im angegebenen Zeitraum lässt die Katzenklappe nur noch herein (oder ist verriegelt). Tiere, die noch draußen sind, können heimkommen. Am Ende wird der vorherige Sperrmodus wiederhergestellt; ein in der Zeit von Hand geänderter Sperrmodus bleibt. Jeder Zeitraum lässt sich auch in der Visualisierung ein- und ausschalten (Schaltvariable und Kachel)."
         }
     }
 }

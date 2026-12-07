@@ -81,6 +81,8 @@ class SureFlapConnect extends IPSModule
         $this->RegisterAttributeString('Pending', '{}');
         // running special lock period: key, name, from, to, mode, previous lock modes, flaps done, pets outside at the start
         $this->RegisterAttributeString('SpecialLock', '{}');
+        // "Active" of each period as last seen in the form (a change in the form overrides the switch variable)
+        $this->RegisterAttributeString('SpecialSeen', '[]');
 
         $this->RegisterTimer('Update', 0, 'SUREFLAP_Update($_IPS[\'TARGET\']);');
 
@@ -96,6 +98,7 @@ class SureFlapConnect extends IPSModule
         $this->RegisterProfiles();
         $this->RegisterVariableInteger('LastUpdate', $this->Translate('Last update'), '~UnixTimestamp', 900);
         $this->MaintainVariable('StatusTile', $this->Translate('Status tile'), VARIABLETYPE_STRING, '~HTMLBox', 1, $this->ReadPropertyBoolean('ShowStatusTile'));
+        $this->MaintainSpecialSwitches();
         $special = $this->SpecialConfigured() || $this->ReadAttributeString('SpecialLock') !== '{}';
         $this->MaintainVariable('SpecialLock', $this->Translate('Special lock period active'), VARIABLETYPE_BOOLEAN, 'SUREFLAP.Active', 8, $special);
 
@@ -196,6 +199,12 @@ class SureFlapConnect extends IPSModule
                 return;
             case 'Curfew':
                 $this->SetCurfew($id, (bool) $Value, $this->CurfewTime('CurfewLock_' . $id, '22:00'), $this->CurfewTime('CurfewUnlock_' . $id, '06:00'));
+                return;
+            case 'SpecialEnabled':
+                $this->SetValue($Ident, (bool) $Value);
+                // start or end of the period at once (next update in 1 s)
+                $this->SetTimerInterval('Update', 1000);
+                $this->UpdateTile();
                 return;
             case 'CurfewLock':
             case 'CurfewUnlock':
@@ -899,12 +908,44 @@ class SureFlapConnect extends IPSModule
     private function SpecialConfigured(): bool
     {
         $list = json_decode($this->ReadPropertyString('SpecialLocks'), true);
-        foreach (is_array($list) ? $list : [] as $row) {
-            if ((bool) ($row['Active'] ?? false)) {
+        foreach (is_array($list) ? $list : [] as $index => $row) {
+            if ($this->SpecialActive((int) $index, $row)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Switched on: switch variable SpecialEnabled_<index> (visualization), otherwise "Active" of the form */
+    private function SpecialActive(int $index, array $row): bool
+    {
+        $value = $this->GetValueOrNull('SpecialEnabled_' . $index);
+        return $value === null ? (bool) ($row['Active'] ?? false) : (bool) $value;
+    }
+
+    /** One switch variable per period; a change of "Active" in the form is taken over into the variable. */
+    private function MaintainSpecialSwitches(): void
+    {
+        $list = json_decode($this->ReadPropertyString('SpecialLocks'), true);
+        $list = is_array($list) ? array_values($list) : [];
+        $seen = json_decode($this->ReadAttributeString('SpecialSeen'), true) ?: [];
+        $now = [];
+        foreach ($list as $index => $row) {
+            $ident = 'SpecialEnabled_' . $index;
+            $name = trim((string) ($row['Name'] ?? '')) !== '' ? trim((string) $row['Name']) : $this->Translate('Special lock period');
+            $new = !@$this->GetIDForIdent($ident);
+            $this->MaintainVariable($ident, $this->Translate('Special lock period') . ' ' . $name, VARIABLETYPE_BOOLEAN, '~Switch', 60 + $index, true);
+            $this->EnableAction($ident);
+            $active = (bool) ($row['Active'] ?? false);
+            if ($new || ($seen[$index] ?? null) !== $active) {
+                $this->SetValue($ident, $active);
+            }
+            $now[$index] = $active;
+        }
+        for ($index = count($list); $index < 20; $index++) {
+            $this->MaintainVariable('SpecialEnabled_' . $index, '', VARIABLETYPE_BOOLEAN, '', 0, false);
+        }
+        $this->WriteAttributeString('SpecialSeen', (string) json_encode($now));
     }
 
     /** "DD.MM. HH:MM" -> [day, month, hour, minute] or null */
@@ -931,7 +972,7 @@ class SureFlapConnect extends IPSModule
         foreach (is_array($list) ? $list : [] as $index => $row) {
             $start = $this->ParseDayTime((string) ($row['Start'] ?? ''));
             $end = $this->ParseDayTime((string) ($row['End'] ?? ''));
-            if (!(bool) ($row['Active'] ?? false) || $start === null || $end === null) {
+            if (!$this->SpecialActive((int) $index, $row) || $start === null || $end === null) {
                 continue;
             }
             $mode = (int) ($row['Mode'] ?? 1) === 3 ? 3 : 1;
@@ -1510,6 +1551,22 @@ class SureFlapConnect extends IPSModule
             . ($theme === 0 ? $this->ThemeScript('sfs-pw') : '');
     }
 
+    /** All periods of the form for the tile: name, start, end (text), active (switched on), running, until, mode, valid */
+    private function SpecialList(): array
+    {
+        $list = json_decode($this->ReadPropertyString('SpecialLocks'), true);
+        $running = json_decode($this->ReadAttributeString('SpecialLock'), true) ?: [];
+        $result = [];
+        foreach (is_array($list) ? $list : [] as $index => $row) {
+            $valid = $this->ParseDayTime((string) ($row['Start'] ?? '')) !== null && $this->ParseDayTime((string) ($row['End'] ?? '')) !== null;
+            $isRunning = ($running['key'] ?? '') !== '' && strpos((string) $running['key'], $index . '@') === 0 && (int) ($running['to'] ?? 0) > time();
+            $name = trim((string) ($row['Name'] ?? '')) !== '' ? trim((string) $row['Name']) : $this->Translate('Special lock period');
+            $result[] = ['index' => (int) $index, 'name' => $name, 'start' => trim((string) ($row['Start'] ?? '')), 'end' => trim((string) ($row['End'] ?? '')), 'active' => $this->SpecialActive((int) $index, $row),
+                'running'        => $isRunning, 'until' => $isRunning ? (int) $running['to'] : 0, 'mode' => (int) ($row['Mode'] ?? 1) === 3 ? 3 : 1, 'valid' => $valid];
+        }
+        return $result;
+    }
+
     /** Running special lock period (name, to) or null */
     private function SpecialRunning(): ?array
     {
@@ -1557,13 +1614,13 @@ class SureFlapConnect extends IPSModule
         foreach (['Inside', 'Outside', 'since', 'Outings today', 'Outside today', 'Ø 7 days', 'Open', 'Only in', 'Only out', 'Locked',
             'Battery', 'Online', 'Offline', 'Curfew', 'active', 'off', 'Updated', 'Hub LED', 'Off', 'Dimmed', 'Bright', 'min', 'h',
             'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest outing today', 'Keep inside', 'Let out again', 'First out', 'Last in',
-            'looked through', 'Unknown animal', 'today', 'until'] as $text) {
+            'looked through', 'Unknown animal', 'today', 'until', 'Special lock periods', 'Active', 'Inactive', 'Running until', 'Invalid time', 'Locked', 'Switch on', 'Switch off'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
         return ['pets' => $pets, 'flaps' => $flaps, 'hub' => $hub, 'last' => (int) ($state['time'] ?? 0), 'status' => $this->GetStatus(),
             'error'    => $this->GetStatus() === IS_ACTIVE ? '' : $this->ReadAttributeString('LastError'), 'now' => time(),
             'theme'    => $this->ReadPropertyInteger('TileTheme'), 't' => $translations,
             'photos'   => $withPhotos ? $this->PetPhotos($state['pets'] ?? []) : null,
-            'unknown'  => $statistics['unknown'] ?? ['today' => 0, 'last' => 0], 'special' => $this->SpecialRunning()];
+            'unknown'  => $statistics['unknown'] ?? ['today' => 0, 'last' => 0], 'special' => $this->SpecialRunning(), 'specials' => $this->SpecialList()];
     }
 }

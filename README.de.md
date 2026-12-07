@@ -22,7 +22,8 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
   Instanzstatus für fehlende Zugangsdaten / Anmeldefehler / keine Verbindung
 * **Sondersperrzeiten** (z. B. Silvesterfeuerwerk): jedes Jahr im angegebenen Zeitraum lässt die Klappe nur noch herein (oder ist verriegelt);
   Vorwarnung, wenn ein Tier draußen ist, Meldung wenn es heim ist, danach wieder der vorherige Sperrmodus. Formular → „Sondersperrzeiten“,
-  Vorgabe „Silvester 31.12. 18:00 – 01.01. 01:00, nur rein“ (muss aktiviert werden). Optional Benachrichtigungsskript (`$_IPS['EVENT']` warning/start/home/end, `$_IPS['TEXT']`).
+  Vorgabe „Silvester 31.12. 18:00 – 01.01. 01:00, nur rein“ (muss aktiviert werden). In der Kachel mit Zustand (läuft / aktiv / inaktiv) und per Antippen bzw. Schaltvariable
+  `SpecialEnabled_<n>` in der Visualisierung ein-/ausschaltbar. Optional Benachrichtigungsskript (`$_IPS['EVENT']` warning/start/home/end, `$_IPS['TEXT']`).
 * Übernimmt die Variablen des alten Moduls *SurePetcare* (Objekt-IDs, Links und Archiv bleiben)
 
 Getestet mit Mikrochip-Katzenklappe Connect (Produkt 6) + Hub. Haustierklappe, Futterautomat und Felaqua: Batterie, Online-Status und

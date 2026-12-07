@@ -91,7 +91,7 @@
             "items": [
                 {
                     "type": "Label",
-                    "caption": "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept."
+                    "caption": "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept. Each period can also be switched on and off in the visualization (switch variable and tile)."
                 },
                 {
                     "type": "List",
