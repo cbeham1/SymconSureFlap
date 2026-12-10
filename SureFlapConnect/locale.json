@@ -4,7 +4,6 @@
             "%s is offline.": "%s ist offline.",
             "%s: battery %d %%, please replace.": "%s: Batterie %d %%, bitte tauschen.",
             "since %s": "seit %s",
-            "since %s (day before)": "seit gestern %s",
             "%s outside": "%s draußen",
             "%s is outside%s.": "%s ist draußen%s.",
             "%s is inside%s.": "%s ist im Haus%s.",

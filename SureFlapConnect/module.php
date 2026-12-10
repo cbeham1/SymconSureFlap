@@ -438,7 +438,7 @@ class SureFlapConnect extends IPSModule
                 continue;
             }
             $since = (int) ($value('PetSince_' . (int) $pet['id']) ?? ($pet['since'] ?? 0));
-            $when = $since > 0 ? ' ' . sprintf($this->Translate(date('Y-m-d', $since) === date('Y-m-d') ? 'since %s' : 'since %s (day before)'), date('H:i', $since)) : '';
+            $when = $since > 0 ? ' ' . sprintf($this->Translate('since %s'), date(date('Y-m-d', $since) === date('Y-m-d') ? 'H:i' : 'j.n. H:i', $since)) : '';
             $outside = $where === 2;
             $alert = $outside && $locked;
             $items[] = ['topic' => 'pet', 'severity' => $alert ? 2 : 0, 'reason' => $alert ? sprintf($this->Translate('%s outside'), $name) : '',
