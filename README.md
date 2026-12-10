@@ -85,7 +85,13 @@ SUREFLAP_SetHubLED(int $InstanceID, int $DeviceID, int $Mode): bool          // 
 SUREFLAP_GetState(int $InstanceID): string                                   // JSON
 SUREFLAP_SetPetPhoto(int $InstanceID, int $PetID, string $Image): string     // base64 JPG/PNG/WebP, "" = remove
 SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
+SUREFLAP_GetAnnouncement(int $InstanceID, string $Context): string           // announcement interface v1 (from 1.10)
 ```
+
+`SUREFLAP_GetAnnouncement` is meant for announcement modules (e.g. "Info Announcements") and returns JSON
+`{"version":1,"source":…,"items":[{"topic","text","severity","reason"}]}`: per pet inside / outside since (info,
+severity 2 = alert if outside while a curfew or special lock period is active or the flap only lets in), battery at 20 %
+or less and devices offline (1 = notice), unknown animals today (info). `Context` (morning, noon, evening, now) is not evaluated.
 
 ## Notes
 
@@ -94,6 +100,8 @@ SUREFLAP_MigrateLegacy(int $InstanceID, int $OldInstanceID): string
 * Curfew times are stored in UTC by the cloud; the module converts with the current UTC offset of Symcon.
 
 ## Changelog
+
+* 1.10 – announcement interface `SUREFLAP_GetAnnouncement` for announcement modules
 
 * 1.9 – special lock periods in the tile (running / active / inactive, tap to switch on/off) and as switch variables in the visualization
 * 1.8 – special lock periods (e.g. New Year's Eve fireworks): yearly period with lock mode only in / locked, warning if a pet is outside, message when it is home, previous lock mode restored, notification script

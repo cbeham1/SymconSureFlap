@@ -402,6 +402,57 @@ class SureFlapConnect extends IPSModule
     }
 
     /**
+     * Announcement interface v1 (for announcement modules such as "Info Announcements"):
+     * per pet inside / outside since (info; alert if outside while a curfew or special lock period is active or the flap only lets in),
+     * battery at 20 % or less and devices offline (notice), unknown animals today (info).
+     * $Context (morning, noon, evening, now) is not used. Returns JSON {"version":1,"source","items":[{"topic","text","severity","reason"}]}.
+     */
+    public function GetAnnouncement(string $Context): string
+    {
+        $state = json_decode($this->ReadAttributeString('State'), true) ?: [];
+        $value = function (string $ident) {
+            $id = @$this->GetIDForIdent($ident);
+            return $id ? GetValue($id) : null;
+        };
+        $items = [];
+        $locked = $value('SpecialLock') === true;
+        foreach ($state['devices'] ?? [] as $device) {
+            $id = (int) ($device['id'] ?? 0);
+            if ($value('CurfewActive_' . $id) === true || in_array($value('Flap_' . $id), [1, 3], true)) {
+                $locked = true;
+            }
+            $name = (string) ($device['name'] ?? '');
+            if ($value('Connection_' . $id) === false) {
+                $items[] = ['topic' => 'offline', 'severity' => 1, 'reason' => '', 'text' => sprintf($this->Translate('%s is offline.'), $name)];
+            }
+            $battery = $value('Battery_' . $id);
+            if ($battery !== null && (int) $battery <= 20) {
+                $items[] = ['topic' => 'battery', 'severity' => 1, 'reason' => '',
+                    'text'          => sprintf($this->Translate('%s: battery %d %%, please replace.'), $name, (int) $battery)];
+            }
+        }
+        foreach ($state['pets'] ?? [] as $pet) {
+            $name = (string) ($pet['name'] ?? '');
+            $where = (int) ($value('PetLocation_' . (int) $pet['id']) ?? ($pet['where'] ?? 0));
+            if ($where !== 1 && $where !== 2) {
+                continue;
+            }
+            $since = (int) ($value('PetSince_' . (int) $pet['id']) ?? ($pet['since'] ?? 0));
+            $when = $since > 0 ? ' ' . sprintf($this->Translate(date('Y-m-d', $since) === date('Y-m-d') ? 'since %s' : 'since %s (day before)'), date('H:i', $since)) : '';
+            $outside = $where === 2;
+            $alert = $outside && $locked;
+            $items[] = ['topic' => 'pet', 'severity' => $alert ? 2 : 0, 'reason' => $alert ? sprintf($this->Translate('%s outside'), $name) : '',
+                'text'          => sprintf($this->Translate($outside ? '%s is outside%s.' : '%s is inside%s.'), $name, $when)];
+        }
+        $unknown = (int) $value('UnknownToday');
+        if ($unknown > 0) {
+            $items[] = ['topic' => 'unknown', 'severity' => 0, 'reason' => '',
+                'text'          => sprintf($this->Translate($unknown === 1 ? 'One unknown animal at the flap today.' : '%d unknown animals at the flap today.'), $unknown)];
+        }
+        return (string) json_encode(['version' => 1, 'source' => IPS_GetName($this->InstanceID), 'items' => $items], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
      * Last state as JSON (devices, pets, statistics) for own scripts.
      */
     public function GetState(): string

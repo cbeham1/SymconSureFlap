@@ -25,6 +25,9 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
   Vorgabe „Silvester 31.12. 18:00 – 01.01. 01:00, nur rein“ (muss aktiviert werden). In der Kachel mit Zustand (läuft / aktiv / inaktiv) und per Antippen bzw. Schaltvariable
   `SpecialEnabled_<n>` in der Visualisierung ein-/ausschaltbar. Optional Benachrichtigungsskript (`$_IPS['EVENT']` warning/start/home/end, `$_IPS['TEXT']`).
 * Übernimmt die Variablen des alten Moduls *SurePetcare* (Objekt-IDs, Links und Archiv bleiben)
+* **Durchsage-Schnittstelle** (ab 1.10) `SUREFLAP_GetAnnouncement(id, Context)` für Durchsage-Module wie „Infodurchsagen“:
+  je Tier im Haus / draußen seit (Info; auffällig, wenn es draußen ist, während Ausgangssperre, Sondersperrzeit oder „nur rein“ gilt),
+  Batterie ≤ 20 % und offline (Hinweis), fremde Tiere heute (Info). JSON-Aufbau siehe [README.md](README.md).
 
 Getestet mit Mikrochip-Katzenklappe Connect (Produkt 6) + Hub. Haustierklappe, Futterautomat und Felaqua: Batterie, Online-Status und
 Sperrmodus werden gleich gelesen, aber ungetestet.
