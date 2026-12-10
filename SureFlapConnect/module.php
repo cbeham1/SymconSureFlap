@@ -410,7 +410,8 @@ class SureFlapConnect extends IPSModule
     public function GetAnnouncement(string $Context): string
     {
         $state = json_decode($this->ReadAttributeString('State'), true) ?: [];
-        $value = function (string $ident) {
+        $value = function (string $ident)
+        {
             $id = @$this->GetIDForIdent($ident);
             return $id ? GetValue($id) : null;
         };
