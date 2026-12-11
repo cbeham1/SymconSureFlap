@@ -224,7 +224,7 @@
                 {
                     "type": "Button",
                     "caption": "☕ Donate via PayPal",
-                    "onClick": "echo 'https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR';"
+                    "onClick": "echo 'https://www.paypal.com/donate/?hosted_button_id=ZKZCWLUTWKTCQ';"
                 },
                 {
                     "type": "Label",
