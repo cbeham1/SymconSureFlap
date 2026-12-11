@@ -172,7 +172,12 @@
             "Special lock periods": "Sondersperrzeiten",
             "Switch on": "Einschalten",
             "Switch off": "Ausschalten",
-            "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept. Each period can also be switched on and off in the visualization (switch variable and tile).": "Jedes Jahr im angegebenen Zeitraum lässt die Katzenklappe nur noch herein (oder ist verriegelt). Tiere, die noch draußen sind, können heimkommen. Am Ende wird der vorherige Sperrmodus wiederhergestellt; ein in der Zeit von Hand geänderter Sperrmodus bleibt. Jeder Zeitraum lässt sich auch in der Visualisierung ein- und ausschalten (Schaltvariable und Kachel)."
+            "Every year in the given period the cat flap only lets pets in (or is locked). Pets that are still outside can come home. At the end the previous lock mode is restored; a lock mode changed by hand during the period is kept. Each period can also be switched on and off in the visualization (switch variable and tile).": "Jedes Jahr im angegebenen Zeitraum lässt die Katzenklappe nur noch herein (oder ist verriegelt). Tiere, die noch draußen sind, können heimkommen. Am Ende wird der vorherige Sperrmodus wiederhergestellt; ein in der Zeit von Hand geänderter Sperrmodus bleibt. Jeder Zeitraum lässt sich auch in der Visualisierung ein- und ausschalten (Schaltvariable und Kachel).",
+            "🎗️ Source code, donation and licence ...": "🎗️ Quellcode, Spende und Lizenz ...",
+            "If you like the module and want to say thanks, I'd be happy about a small donation – completely voluntary, with no claim to anything in return or to support.": "Falls dir das Modul gefällt und du dich bedanken möchtest, freue ich mich über eine kleine Spende – völlig freiwillig, ohne Anspruch auf Gegenleistung oder Support.",
+            "☕ Donate via PayPal": "☕ Spenden via PayPal",
+            "Free for private, non-commercial use. Licence: CC BY-NC-SA 4.0 – commercial use only by arrangement.": "Kostenlos für die private, nicht kommerzielle Nutzung. Lizenz: CC BY-NC-SA 4.0 – gewerbliche Nutzung nur nach Absprache.",
+            "Source code on GitHub": "Quellcode auf GitHub"
         }
     }
 }

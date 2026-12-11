@@ -211,6 +211,31 @@
             "type": "Button",
             "caption": "Update now",
             "onClick": "SUREFLAP_Update($id);"
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "🎗️ Source code, donation and licence ...",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "If you like the module and want to say thanks, I'd be happy about a small donation – completely voluntary, with no claim to anything in return or to support.",
+                    "bold": true
+                },
+                {
+                    "type": "Button",
+                    "caption": "☕ Donate via PayPal",
+                    "onClick": "echo 'https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR';"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Free for private, non-commercial use. Licence: CC BY-NC-SA 4.0 – commercial use only by arrangement."
+                },
+                {
+                    "type": "Button",
+                    "caption": "Source code on GitHub",
+                    "onClick": "echo 'https://github.com/cbeham1/SymconSureFlap';"
+                }
+            ]
         }
     ],
     "status": [

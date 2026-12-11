@@ -114,6 +114,12 @@ or less and devices offline (1 = notice), unknown animals today (info). `Context
 * 1.1 – tile with photo cards per pet, compact status tile (HTML box variable), pet photos (own / Sure Petcare app / placeholder), fix: time outside today counted old open records
 * 1.0 – first version
 
+## Donation
+
+If you like the module and want to say thanks, I'd be happy about a small donation – completely voluntary, with no claim to anything in return or to support.
+
+[☕ Donate via PayPal](https://www.paypal.com/donate/?business=cbeham%40engineeringplatform.at&currency_code=EUR)
+
 ## License
 
-MIT
+Free for private, non-commercial use: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (attribution, non-commercial, share alike). Commercial use only by arrangement with the author. Versions released before this change remain available under the MIT License.
