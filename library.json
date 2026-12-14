@@ -4,9 +4,9 @@
     "name": "SureFlap Connect",
     "url": "https://github.com/cbeham1/SymconSureFlap",
     "compatibility": {
-        "version": "7.0"
+        "version": "7.1"
     },
-    "version": "1.12",
-    "build": 13,
+    "version": "1.13",
+    "build": 14,
     "date": 0
 }
