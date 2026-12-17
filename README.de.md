@@ -20,6 +20,8 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
 * **Tierfotos**: eigenes Foto je Tier (Formular → „Fotos der Tiere“, beliebig viele Tiere), sonst das Foto aus der Sure-Petcare-App, sonst ein Platzhalter
 * Robuster Cloud-Zugriff: Token-Erneuerung bei HTTP 401, Wartezeit bei Fehlern (max. 15 min), schnelles Nachlesen nach Befehlen,
   Instanzstatus für fehlende Zugangsdaten / Anmeldefehler / keine Verbindung
+* **Warnung „Daten veraltet“** (ab 1.14) in der Kachel, wenn 3 Abfrageintervalle (mind. 5 min) lang keine Aktualisierung gelang
+  (Cloud, Timer oder Symcon hängt) – zusätzlich als Hinweis in der Durchsage-Schnittstelle
 * **Sondersperrzeiten** (z. B. Silvesterfeuerwerk): jedes Jahr im angegebenen Zeitraum lässt die Klappe nur noch herein (oder ist verriegelt);
   Vorwarnung, wenn ein Tier draußen ist, Meldung wenn es heim ist, danach wieder der vorherige Sperrmodus. Formular → „Sondersperrzeiten“,
   Vorgabe „Silvester 31.12. 18:00 – 01.01. 01:00, nur rein“ (muss aktiviert werden). In der Kachel mit Zustand (läuft / aktiv / inaktiv) und per Antippen bzw. Schaltvariable
@@ -27,7 +29,7 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
 * Übernimmt die Variablen des alten Moduls *SurePetcare* (Objekt-IDs, Links und Archiv bleiben)
 * **Durchsage-Schnittstelle** (ab 1.10) `SUREFLAP_GetAnnouncement(id, Context)` für Durchsage-Module wie „Infodurchsagen“:
   je Tier im Haus / draußen seit (Info; auffällig, wenn es draußen ist, während Ausgangssperre, Sondersperrzeit oder „nur rein“ gilt),
-  Batterie ≤ 20 % und offline (Hinweis), fremde Tiere heute (Info). JSON-Aufbau siehe [README.md](README.md).
+  Batterie ≤ 20 %, offline und Daten veraltet (Hinweis), fremde Tiere heute (Info). JSON-Aufbau siehe [README.md](README.md).
 
 Getestet mit Mikrochip-Katzenklappe Connect (Produkt 6) + Hub. Haustierklappe, Futterautomat und Felaqua: Batterie, Online-Status und
 Sperrmodus werden gleich gelesen, aber ungetestet.
