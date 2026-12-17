@@ -2,6 +2,8 @@
     "translations": {
         "de": {
             "%s is offline.": "%s ist offline.",
+            "Data outdated": "Daten veraltet",
+            "Sure Petcare: no update since %s.": "Sure Petcare: keine Aktualisierung seit %s.",
             "%s: battery %d %%, please replace.": "%s: Batterie %d %%, bitte tauschen.",
             "since %s": "seit %s",
             "%s outside": "%s draußen",

@@ -151,9 +151,14 @@ function specialBar() {
 
 function render() {
   if (!D) return;
-  offset = D.now ? D.now - Math.floor(Date.now() / 1000) : 0;
   let h = '';
   if (D.error) h += '<div class="sf-err">' + esc(D.error) + '</div>';
+  // no successful update for too long (cloud, timer or Symcon stuck): warn, the tile keeps showing the last known state
+  if (D.last && D.stale && now() - D.last > D.stale) {
+    const day = new Date(D.last * 1000).toDateString() === new Date(now() * 1000).toDateString();
+    h += '<div class="sf-err">⚠ ' + esc(T('Data outdated')) + ' · ' + esc(T('Updated')) + ' '
+      + (day ? '' : new Date(D.last * 1000).toLocaleDateString([], {day: '2-digit', month: '2-digit'}) + ' ') + hm(D.last) + '</div>';
+  }
   if (!(D.pets || []).length && !(D.flaps || []).length) h += '<div class="sf-sub">' + esc(T('No data yet')) + '</div>';
   if ((D.pets || []).length) h += '<div class="sf-pets">' + D.pets.map(petCard).join('') + '</div>';
   if (D.unknown && D.unknown.today > 0) {
@@ -216,6 +221,8 @@ function theme() {
 function take(data) {
   D = typeof data === 'string' ? JSON.parse(data) : data;
   if (D && D.photos) P = D.photos;
+  // clock offset server/browser: only when new data arrives (in render() it would freeze now() between updates)
+  offset = D && D.now ? D.now - Math.floor(Date.now() / 1000) : 0;
 }
 
 function handleMessage(data) {

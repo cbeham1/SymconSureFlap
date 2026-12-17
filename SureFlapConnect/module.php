@@ -37,6 +37,7 @@ class SureFlapConnect extends IPSModule
     private const PET_MODES = [2 => 'Outdoor pet', 3 => 'Indoor pet (stays inside)'];
 
     private const MAX_BACKOFF = 900;
+    private const STALE_MIN = 300;
     private const FAST_POLL = 5;
     private const FAST_POLL_DURATION = 40;
     private const PENDING_HOLD = 60;
@@ -416,6 +417,11 @@ class SureFlapConnect extends IPSModule
             return $id ? GetValue($id) : null;
         };
         $items = [];
+        $last = (int) ($state['time'] ?? 0);
+        if ($last > 0 && time() - $last > $this->StaleAfter()) {
+            $items[] = ['topic' => 'stale', 'severity' => 1, 'reason' => '',
+                'text'          => sprintf($this->Translate('Sure Petcare: no update since %s.'), date(date('Y-m-d', $last) === date('Y-m-d') ? 'H:i' : 'd.m. H:i', $last))];
+        }
         $locked = $value('SpecialLock') === true;
         foreach ($state['devices'] ?? [] as $device) {
             $id = (int) ($device['id'] ?? 0);
@@ -1353,6 +1359,12 @@ class SureFlapConnect extends IPSModule
         return max(30, $this->ReadPropertyInteger('UpdateInterval'));
     }
 
+    /** Seconds without a successful update after which the data counts as outdated (3 missed polls, at least 5 min). */
+    private function StaleAfter(): int
+    {
+        return max(self::STALE_MIN, 3 * $this->Interval());
+    }
+
     private function SetNextTimer(): void
     {
         $fast = $this->ReadAttributeInteger('FastUntil') > time();
@@ -1666,10 +1678,10 @@ class SureFlapConnect extends IPSModule
         foreach (['Inside', 'Outside', 'since', 'Outings today', 'Outside today', 'Ø 7 days', 'Open', 'Only in', 'Only out', 'Locked',
             'Battery', 'Online', 'Offline', 'Curfew', 'active', 'off', 'Updated', 'Hub LED', 'Off', 'Dimmed', 'Bright', 'min', 'h',
             'Sure?', 'Indoor pet', 'No data yet', 'Correct location', 'Last 24 h', 'now', 'Longest outing today', 'Keep inside', 'Let out again', 'First out', 'Last in',
-            'looked through', 'Unknown animal', 'today', 'until', 'Special lock periods', 'Active', 'Inactive', 'Running until', 'Invalid time', 'Locked', 'Switch on', 'Switch off'] as $text) {
+            'looked through', 'Data outdated', 'Unknown animal', 'today', 'until', 'Special lock periods', 'Active', 'Inactive', 'Running until', 'Invalid time', 'Locked', 'Switch on', 'Switch off'] as $text) {
             $translations[$text] = $this->Translate($text);
         }
-        return ['pets' => $pets, 'flaps' => $flaps, 'hub' => $hub, 'last' => (int) ($state['time'] ?? 0), 'status' => $this->GetStatus(),
+        return ['pets' => $pets, 'flaps' => $flaps, 'hub' => $hub, 'last' => (int) ($state['time'] ?? 0), 'stale' => $this->StaleAfter(), 'status' => $this->GetStatus(),
             'error'    => $this->GetStatus() === IS_ACTIVE ? '' : $this->ReadAttributeString('LastError'), 'now' => time(),
             'theme'    => $this->ReadPropertyInteger('TileTheme'), 't' => $translations,
             'photos'   => $withPhotos ? $this->PetPhotos($state['pets'] ?? []) : null,

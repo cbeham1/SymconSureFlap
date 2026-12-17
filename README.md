@@ -91,7 +91,7 @@ SUREFLAP_GetAnnouncement(int $InstanceID, string $Context): string           // 
 `SUREFLAP_GetAnnouncement` is meant for announcement modules (e.g. "Info Announcements") and returns JSON
 `{"version":1,"source":…,"items":[{"topic","text","severity","reason"}]}`: per pet inside / outside since (info,
 severity 2 = alert if outside while a curfew or special lock period is active or the flap only lets in), battery at 20 %
-or less and devices offline (1 = notice), unknown animals today (info). `Context` (morning, noon, evening, now) is not evaluated.
+or less, devices offline and no update for 3 polling intervals / at least 5 min (1 = notice), unknown animals today (info). `Context` (morning, noon, evening, now) is not evaluated.
 
 ## Notes
 
@@ -100,6 +100,8 @@ or less and devices offline (1 = notice), unknown animals today (info). `Context
 * Curfew times are stored in UTC by the cloud; the module converts with the current UTC offset of Symcon.
 
 ## Changelog
+
+* 1.14 – warning "Data outdated" in the tile and in `GetAnnouncement` when there was no successful update for 3 polling intervals (at least 5 min); fix: "since" durations in the tile now keep running between updates
 
 * 1.10 – announcement interface `SUREFLAP_GetAnnouncement` for announcement modules
 
