@@ -28,6 +28,8 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
   Vorwarnung, wenn ein Tier draußen ist, Meldung wenn es heim ist, danach wieder der vorherige Sperrmodus. Formular → „Sondersperrzeiten“,
   Vorgabe „Silvester 31.12. 18:00 – 01.01. 01:00, nur rein“ (muss aktiviert werden). In der Kachel mit Zustand (läuft / aktiv / inaktiv) und per Antippen bzw. Schaltvariable
   `SpecialEnabled_<n>` in der Visualisierung ein-/ausschaltbar. Optional Benachrichtigungsskript (`$_IPS['EVENT']` warning/start/home/end, `$_IPS['TEXT']`).
+* **Warnung bei Anmeldefehler** (ab 1.17, z. B. Passwort in der App geändert): einmalig Fehler im Log und `$_IPS['EVENT']` = `login_failed`
+  an das Benachrichtigungsskript, sobald die Anmeldung wieder klappt `login_ok`
 * Übernimmt die Variablen des alten Moduls *SurePetcare* (Objekt-IDs, Links und Archiv bleiben)
 * **Durchsage-Schnittstelle** (ab 1.10) `SUREFLAP_GetAnnouncement(id, Context)` für Durchsage-Module wie „Infodurchsagen“:
   je Tier im Haus / draußen seit (Info; auffällig, wenn es draußen ist, während Ausgangssperre, Sondersperrzeit oder „nur rein“ gilt),

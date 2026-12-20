@@ -25,6 +25,8 @@ via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** 
   instance status for missing credentials / failed login / no connection
 * **Hidden pets** (e.g. a deceased pet): name or pet ID in the form → "Hidden pets"; no tile, statistics, notifications
   or hand-over to other modules any more, existing variables are kept
+* **Warning on login failure** (from 1.17, e.g. password changed in the app): once an error in the log and `$_IPS['EVENT']` = `login_failed`
+  to the notification script, `login_ok` as soon as the login works again
 * **Special lock periods** (e.g. New Year's Eve fireworks): every year in the given period the flap only lets pets in (or is locked);
   warning before the start if a pet is outside, message when it is home, previous lock mode restored at the end (see below)
 * Takes over the variables of the old module *SurePetcare* (object IDs, links and archive stay)
@@ -57,6 +59,7 @@ are read the same way, but untested.
   Switching off a running period ends it at once (previous lock mode restored).
 * Messages go to the log and – if selected – to the notification script with `$_IPS['EVENT']` = `warning` (before the start, pet outside),
   `start`, `home` (a pet that was outside at the start is inside now), `end`, and `$_IPS['TEXT']`, `NAME`, `FROM`, `TO`, `PETS`, `INSTANCE`.
+  The same script also receives `login_failed` (wrong credentials, once) and `login_ok` (login works again); `NAME` and `PETS` are empty then.
 
 ## Variables (idents)
 
@@ -103,6 +106,8 @@ or less, devices offline and no update for 3 polling intervals / at least 5 min 
 
 ## Changelog
 
+* 1.17 – warning on login failure (e.g. password changed): error in the log and events `login_failed` / `login_ok` for the notification script
+* 1.16 – hidden pets (e.g. deceased pets)
 * 1.15 – fix statistics for an outing that is open for days: "outside today" was counted twice and "last in today" jumped to the time of every statistics run
 * 1.14 – warning "Data outdated" in the tile and in `GetAnnouncement` when there was no successful update for 3 polling intervals (at least 5 min); fix: "since" durations in the tile now keep running between updates
 

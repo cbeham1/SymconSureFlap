@@ -85,6 +85,8 @@ class SureFlapConnect extends IPSModule
         $this->RegisterAttributeString('SpecialLock', '{}');
         // "Active" of each period as last seen in the form (a change in the form overrides the switch variable)
         $this->RegisterAttributeString('SpecialSeen', '[]');
+        // login failure already reported to the notification script (once until the login works again)
+        $this->RegisterAttributeBoolean('LoginReported', false);
 
         $this->RegisterTimer('Update', 0, 'SUREFLAP_Update($_IPS[\'TARGET\']);');
 
@@ -275,6 +277,10 @@ class SureFlapConnect extends IPSModule
         }
         $this->WriteAttributeInteger('Failures', 0);
         $this->WriteAttributeString('LastError', '');
+        if ($this->ReadAttributeBoolean('LoginReported')) {
+            $this->WriteAttributeBoolean('LoginReported', false);
+            $this->Notify('login_ok', $this->Translate('Login to the Sure Petcare cloud works again'), [], []);
+        }
         if ($this->GetStatus() !== IS_ACTIVE) {
             $this->SetStatus(IS_ACTIVE);
         }
@@ -1196,15 +1202,16 @@ class SureFlapConnect extends IPSModule
 
     /**
      * Message to the log and to the notification script of the user (optional).
-     * Parameters of the script: EVENT (warning, start, home, end), TEXT, NAME (period), FROM, TO (timestamps), PETS (names), INSTANCE.
+     * Parameters of the script: EVENT (warning, start, home, end, login_failed, login_ok), TEXT, NAME (period), FROM, TO (timestamps), PETS (names), INSTANCE.
      */
     private function Notify(string $event, string $text, array $window, array $pets): void
     {
-        $this->LogMessage($text, KL_NOTIFY);
+        $this->LogMessage($text, $event === 'login_failed' ? KL_ERROR : KL_NOTIFY);
         $script = $this->ReadPropertyInteger('NotifyScript');
         if ($script > 0 && IPS_ScriptExists($script)) {
             $names = implode(', ', array_column($pets, 'name'));
-            IPS_RunScriptEx($script, ['EVENT' => $event, 'TEXT' => $text, 'NAME' => $window['name'], 'FROM' => $window['from'], 'TO' => $window['to'], 'PETS' => $names, 'INSTANCE' => $this->InstanceID]);
+            IPS_RunScriptEx($script, ['EVENT' => $event, 'TEXT' => $text, 'NAME' => (string) ($window['name'] ?? ''), 'FROM' => (int) ($window['from'] ?? time()),
+                'TO'                          => (int) ($window['to'] ?? time()), 'PETS' => $names, 'INSTANCE' => $this->InstanceID]);
         }
     }
 
@@ -1381,6 +1388,12 @@ class SureFlapConnect extends IPSModule
         }
         if ($this->GetStatus() !== $status) {
             $this->SetStatus($status);
+        }
+        // wrong credentials (e.g. password changed in the app): report once to the notification script
+        if ($status === self::STATUS_LOGIN_FAILED && !$this->ReadAttributeBoolean('LoginReported')) {
+            $this->WriteAttributeBoolean('LoginReported', true);
+            $this->Notify('login_failed', $this->Translate('Login to the Sure Petcare cloud failed – password changed? Please enter the new credentials in the instance.')
+                . ' (' . $this->ReadAttributeString('LastError') . ')', [], []);
         }
         // back off: interval, x2, x4 ... max 15 min (a wrong password must not hammer the cloud)
         $interval = min(self::MAX_BACKOFF, $this->Interval() * (2 ** min($failures - 1, 6)));

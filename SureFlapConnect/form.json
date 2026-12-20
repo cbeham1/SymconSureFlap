@@ -201,7 +201,7 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "The script receives $_IPS['EVENT'] (warning, start, home, end), $_IPS['TEXT'], $_IPS['NAME'], $_IPS['FROM'], $_IPS['TO'], $_IPS['PETS'] and $_IPS['INSTANCE']."
+                    "caption": "The script receives $_IPS['EVENT'] (warning, start, home, end, login_failed, login_ok), $_IPS['TEXT'], $_IPS['NAME'], $_IPS['FROM'], $_IPS['TO'], $_IPS['PETS'] and $_IPS['INSTANCE']."
                 }
             ]
         },
