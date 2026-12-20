@@ -23,6 +23,8 @@ via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** 
 * **Pet photos**: own photo per pet (form → "Photos of the pets", any number of pets), otherwise the photo of the Sure Petcare app, otherwise a placeholder
 * Robust cloud access: token renewal on HTTP 401, back-off on errors (max. 15 min), fast read-back after commands,
   instance status for missing credentials / failed login / no connection
+* **Hidden pets** (e.g. a deceased pet): name or pet ID in the form → "Hidden pets"; no tile, statistics, notifications
+  or hand-over to other modules any more, existing variables are kept
 * **Special lock periods** (e.g. New Year's Eve fireworks): every year in the given period the flap only lets pets in (or is locked);
   warning before the start if a pet is outside, message when it is home, previous lock mode restored at the end (see below)
 * Takes over the variables of the old module *SurePetcare* (object IDs, links and archive stay)

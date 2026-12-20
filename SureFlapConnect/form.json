@@ -87,6 +87,35 @@
         },
         {
             "type": "ExpansionPanel",
+            "caption": "Hidden pets",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Pets of the account that should no longer appear (e.g. a deceased pet): no tile, no statistics, no notifications, not passed on to other modules. Existing variables are kept and no longer updated. Enter the name or the pet ID."
+                },
+                {
+                    "type": "List",
+                    "name": "HiddenPets",
+                    "caption": "Hidden pets",
+                    "rowCount": 3,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Name or pet ID",
+                            "name": "Pet",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Special lock periods (e.g. New Year's Eve fireworks)",
             "items": [
                 {

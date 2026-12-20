@@ -22,6 +22,8 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
   Instanzstatus für fehlende Zugangsdaten / Anmeldefehler / keine Verbindung
 * **Warnung „Daten veraltet“** (ab 1.14) in der Kachel, wenn 3 Abfrageintervalle (mind. 5 min) lang keine Aktualisierung gelang
   (Cloud, Timer oder Symcon hängt) – zusätzlich als Hinweis in der Durchsage-Schnittstelle
+* **Ausgeblendete Tiere** (z. B. ein verstorbenes Tier): Name oder Tier-ID im Formular → „Ausgeblendete Tiere“; keine Kachel, Statistik,
+  Benachrichtigung oder Weitergabe an andere Module mehr, vorhandene Variablen bleiben erhalten
 * **Sondersperrzeiten** (z. B. Silvesterfeuerwerk): jedes Jahr im angegebenen Zeitraum lässt die Klappe nur noch herein (oder ist verriegelt);
   Vorwarnung, wenn ein Tier draußen ist, Meldung wenn es heim ist, danach wieder der vorherige Sperrmodus. Formular → „Sondersperrzeiten“,
   Vorgabe „Silvester 31.12. 18:00 – 01.01. 01:00, nur rein“ (muss aktiviert werden). In der Kachel mit Zustand (läuft / aktiv / inaktiv) und per Antippen bzw. Schaltvariable

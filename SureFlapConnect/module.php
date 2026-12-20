@@ -64,6 +64,7 @@ class SureFlapConnect extends IPSModule
         $this->RegisterPropertyString('SpecialLocks', self::SPECIAL_DEFAULT);
         $this->RegisterPropertyInteger('SpecialWarning', 60);
         $this->RegisterPropertyInteger('NotifyScript', 0);
+        $this->RegisterPropertyString('HiddenPets', '[]');
 
         $this->RegisterAttributeString('Token', '');
         $this->RegisterAttributeString('ClientId', '');
@@ -240,7 +241,12 @@ class SureFlapConnect extends IPSModule
         $this->WriteAttributeInteger('HouseholdId', $household);
 
         $pets = [];
+        $hidden = $this->HiddenPets();
         foreach ($data['pets'] ?? [] as $pet) {
+            // hidden pets (e.g. deceased): no variables, no tile, no statistics, not passed on – existing objects stay untouched
+            if (isset($hidden[(string) $pet['id']]) || isset($hidden[mb_strtolower(trim((string) ($pet['name'] ?? '')))])) {
+                continue;
+            }
             $pets[(int) $pet['id']] = $pet;
         }
         $this->pending = json_decode($this->ReadAttributeString('Pending'), true) ?: [];
@@ -617,6 +623,19 @@ class SureFlapConnect extends IPSModule
             }
             $result[] = $entry;
             $position += 20;
+        }
+        return $result;
+    }
+
+    /** Hidden pets from the property: keys = pet ID or lower-case name. */
+    private function HiddenPets(): array
+    {
+        $result = [];
+        foreach (json_decode($this->ReadPropertyString('HiddenPets'), true) ?: [] as $row) {
+            $value = mb_strtolower(trim((string) ($row['Pet'] ?? '')));
+            if ($value !== '') {
+                $result[$value] = true;
+            }
         }
         return $result;
     }
