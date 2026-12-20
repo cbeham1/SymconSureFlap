@@ -101,6 +101,7 @@ or less, devices offline and no update for 3 polling intervals / at least 5 min 
 
 ## Changelog
 
+* 1.15 – fix statistics for an outing that is open for days: "outside today" was counted twice and "last in today" jumped to the time of every statistics run
 * 1.14 – warning "Data outdated" in the tile and in `GetAnnouncement` when there was no successful update for 3 polling intervals (at least 5 min); fix: "since" durations in the tile now keep running between updates
 
 * 1.10 – announcement interface `SUREFLAP_GetAnnouncement` for announcement modules

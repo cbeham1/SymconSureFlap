@@ -811,10 +811,12 @@ class SureFlapConnect extends IPSModule
             $outsideToday = 0;
             $outsideWeek = 0;
             $segments = [];
+            $intervals = [];
             $longest = 0;
             $firstOut = 0;
             $lastIn = 0;
             $prevFrom = 0;
+            $isOutside = (int) $pet['where'] === 2 && (int) $pet['since'] > 0;
             foreach ($result['data']['data']['movement']['datapoints'] ?? [] as $dp) {
                 $from = (int) strtotime((string) ($dp['from'] ?? ''));
                 if ($from <= 0) {
@@ -822,7 +824,12 @@ class SureFlapConnect extends IPSModule
                 }
                 // only an outing of a pet that is outside right now is open; datapoints without end are incomplete records
                 // (the report marks old incomplete records as active too -> only the outing that started with the current position)
-                $active = (bool) ($dp['active'] ?? false) && (int) $pet['where'] === 2 && abs($from - (int) $pet['since']) <= 600;
+                $active = (bool) ($dp['active'] ?? false) && $isOutside && abs($from - (int) $pet['since']) <= 600;
+                // an outing that is open for days is split by the report (window start, days); a part that ends after the pet
+                // went out cannot be a return -> it belongs to the current outing (no "last in", runs until now)
+                if (!$active && $isOutside && $from >= (int) $pet['since'] - 120) {
+                    $active = true;
+                }
                 if ($active) {
                     $to = $now;
                 } elseif (!empty($dp['to'])) {
@@ -845,24 +852,28 @@ class SureFlapConnect extends IPSModule
                     $longest = max($longest, $to - ($continued ? $prevFrom : $from));
                 }
                 $prevFrom = $from;
-                if (!$active && $to >= $today) {
+                if (!$active && $to >= $today && ($to < $now - 120 || !$isOutside)) {
                     $lastIn = max($lastIn, $to);
                 }
-                $outsideToday += $this->Overlap($from, $to, $today, $now);
-                $outsideWeek += $this->Overlap($from, $to, $weekStart, $today);
-                if ($to > $now - 86400) {
-                    $segments[] = [max($from, $now - 86400), $to, $active];
-                }
+                $intervals[] = [$from, $to, $active];
             }
             // the pet is outside right now but the report does not know the outing yet
-            if ((int) $pet['where'] === 2 && $pet['since'] > 0 && !$this->Covered($segments, (int) $pet['since'])) {
+            // (checked against the unclipped intervals: an outing older than 24 h is no longer in the 24-h segments)
+            if ($isOutside && !$this->Covered($intervals, (int) $pet['since'])) {
                 if ($pet['since'] >= $today) {
                     $outings++;
                     $firstOut = $firstOut === 0 ? (int) $pet['since'] : min($firstOut, (int) $pet['since']);
                     $longest = max($longest, $now - (int) $pet['since']);
                 }
-                $outsideToday += $this->Overlap((int) $pet['since'], $now, $today, $now);
-                $segments[] = [max((int) $pet['since'], $now - 86400), $now, true];
+                $intervals[] = [(int) $pet['since'], $now, true];
+            }
+            // overlapping parts (report split + open outing) must not be counted twice
+            foreach ($this->MergeIntervals($intervals) as [$from, $to, $active]) {
+                $outsideToday += $this->Overlap($from, $to, $today, $now);
+                $outsideWeek += $this->Overlap($from, $to, $weekStart, $today);
+                if ($to > $now - 86400) {
+                    $segments[] = [max($from, $now - 86400), $to, $active];
+                }
             }
             $average = (int) round($outsideWeek / 7 / 60);
             $this->SetValueIfChanged('PetOutings_' . $id, $outings);
@@ -949,6 +960,22 @@ class SureFlapConnect extends IPSModule
     private function Overlap(int $from, int $to, int $start, int $end): int
     {
         return max(0, min($to, $end) - max($from, $start));
+    }
+
+    private function MergeIntervals(array $intervals): array
+    {
+        usort($intervals, static fn ($a, $b) => $a[0] <=> $b[0]);
+        $merged = [];
+        foreach ($intervals as $i) {
+            $last = count($merged) - 1;
+            if ($last >= 0 && $i[0] <= $merged[$last][1]) {
+                $merged[$last][1] = max($merged[$last][1], $i[1]);
+                $merged[$last][2] = $merged[$last][2] || $i[2];
+            } else {
+                $merged[] = $i;
+            }
+        }
+        return $merged;
     }
 
     private function Covered(array $segments, int $time): bool
