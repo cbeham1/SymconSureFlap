@@ -23,6 +23,8 @@ via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** 
 * **Pet photos**: own photo per pet (form → "Photos of the pets", any number of pets), otherwise the photo of the Sure Petcare app, otherwise a placeholder
 * Robust cloud access: token renewal on HTTP 401, back-off on errors (max. 15 min), fast read-back after commands,
   instance status for missing credentials / failed login / no connection
+* **Warning "data outdated"** (from 1.14) in the tile if no update succeeded for 3 update intervals (at least 5 min) – also as a notice in
+  the announcement interface
 * **Hidden pets** (e.g. a deceased pet): name or pet ID in the form → "Hidden pets"; no tile, statistics, notifications
   or hand-over to other modules any more, existing variables are kept
 * **Warning on login failure** (from 1.17, e.g. password changed in the app): once an error in the log and `$_IPS['EVENT']` = `login_failed`
@@ -33,6 +35,11 @@ via the Sure Petcare cloud – with statistics per pet and a tile. **Deutsch:** 
 
 Tested with: Microchip Cat Flap Connect (product 6) + Hub. Pet Door Connect, Feeder and Felaqua: battery, online state and lock mode
 are read the same way, but untested.
+
+## Requirements
+
+* Symcon 7.1 or newer
+* Sure Petcare account (the one of the app) with a hub set up
 
 ## Configuration
 

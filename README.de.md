@@ -38,6 +38,11 @@ Felaqua Connect) über die Sure-Petcare-Cloud – mit Statistik je Tier und Kach
 Getestet mit Mikrochip-Katzenklappe Connect (Produkt 6) + Hub. Haustierklappe, Futterautomat und Felaqua: Batterie, Online-Status und
 Sperrmodus werden gleich gelesen, aber ungetestet.
 
+## Voraussetzungen
+
+* Symcon 7.1 oder neuer
+* Sure-Petcare-Konto (das der App) mit eingerichtetem Hub
+
 ## Einrichtung
 
 1. Modul über den Module Store installieren, Instanz **SureFlap Connect** anlegen.
